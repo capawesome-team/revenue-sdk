@@ -112,7 +112,7 @@ These never touch the network:
 | `validation`  | An `expiresAt` on `checkouts.create` that is an invalid `Date`, or is not in the future                        |
 | `validation`  | A malformed pagination cursor, a cursor from another provider, or a cursor URL on a different origin           |
 | `validation`  | An empty `id` on `licenseKeys.get`/`update`, or a `licenseKeys.update` `activationLimit` that is neither `null` nor a positive integer |
-| `unsupported` | Capability gating — `successUrl`, `expiresAt`, `returnUrl`, `customerId` on a subscription list, `reason`/`comment`, `uncancel`, `endTrial`, `pause`, `resume`, `revoke`, `usage.report`, more than one `usage.report` event without `usageBatchReporting`, `licenseKeys.list`/`listAll`/`get`/`update`, a `behavior` outside `capabilities.pauseBehaviors`, and a `prorationBehavior` outside `capabilities.prorationBehaviors` |
+| `unsupported` | Capability gating — `successUrl`, `expiresAt`, `returnUrl`, `customerId` on a subscription list, `reason`/`comment`, `uncancel`, `changeQuantity`, `endTrial`, `pause`, `resume`, `revoke`, `usage.report`, more than one `usage.report` event without `usageBatchReporting`, `licenseKeys.list`/`listAll`/`get`/`update`, a `behavior` outside `capabilities.pauseBehaviors`, and a `prorationBehavior` outside `capabilities.prorationBehaviors` |
 
 Adapters raise `unsupported` at call time for the finer-grained limits a capability boolean can't
 express — see [the capability matrix](/docs/reference/capability-matrix#beyond-the-capability-object).
@@ -150,11 +150,11 @@ Provider behavior on rate limits:
 
 **At most one retry per call**, on one of two triggers:
 
-| Error                                                | Reads (`get*`, `list*`, `listAll`) | Writes (`create*`, `cancel`, `changePlan`, `pause`, `resume`, `uncancel`, `endTrial`, `revoke`, `update*`, `customerPortal.createSession`) |
-| ---------------------------------------------------- | ---------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
-| `rate_limited` with `retryable: true`                | retried                            | retried                                                                                                                                    |
-| Any other `retryable` error (`network_error`, `5xx`) | retried                            | never retried                                                                                                                              |
-| Anything else                                        | not retried                        | not retried                                                                                                                                |
+| Error                                                | Reads (`get*`, `list*`, `listAll`) | Writes (`create*`, `cancel`, `changePlan`, `changeQuantity`, `pause`, `resume`, `uncancel`, `endTrial`, `revoke`, `update*`, `customerPortal.createSession`) |
+| ---------------------------------------------------- | ---------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `rate_limited` with `retryable: true`                | retried                            | retried                                                                                                                                                    |
+| Any other `retryable` error (`network_error`, `5xx`) | retried                            | never retried                                                                                                                                              |
+| Anything else                                        | not retried                        | not retried                                                                                                                                                |
 
 A 429 is rejected before the provider does any work, so replaying it is safe anywhere. A transport
 failure is not: the request may have landed and only the response was lost, and no SDK write carries an

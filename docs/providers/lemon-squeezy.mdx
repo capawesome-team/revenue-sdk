@@ -57,6 +57,8 @@ key (and the matching `storeId`) via environment variables.
   name and an email.
 - **No immediate revoke and no cancellation reasons.** `subscriptions.revoke` throws `unsupported` and
   `subscriptions.cancel` always runs to the end of the period; passing `reason` or `comment` throws.
+- **`subscriptions.changeQuantity` is not implemented for Lemon Squeezy yet.** It throws `unsupported`
+  (`subscriptionQuantity: false`).
 - **Pause is immediate only.** `subscriptions.pause({ behavior: 'period_end' })` throws `unsupported`
   and `pauseAtPeriodEnd` is always `false`. The SDK fixes the pause `mode` to `void`, so invoices raised
   while the subscription is paused are voided; the alternative `free` mode is not exposed.

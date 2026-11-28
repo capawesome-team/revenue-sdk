@@ -57,6 +57,7 @@ const CAPABILITIES: RevenueCapabilities = {
   portalReturnUrl: true,
   prorationBehaviors: ['invoice_now', 'none', 'prorate'],
   revoke: true,
+  subscriptionQuantity: false,
   uncancel: true,
   // `/v1/billing/meter_events` records one event per call.
   usageBatchReporting: false,
@@ -354,6 +355,10 @@ export function stripe(options: StripeProviderOptions): RevenueProvider {
         },
         params.signal,
       );
+    },
+
+    async changeSubscriptionQuantity() {
+      throw unsupported('stripe', 'changing a subscription quantity');
     },
 
     async endSubscriptionTrial(params) {

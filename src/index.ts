@@ -10,6 +10,7 @@ export type {
   CancelSubscriptionParams,
   CancellationReason,
   ChangeSubscriptionPlanParams,
+  ChangeSubscriptionQuantityParams,
   Checkout,
   CheckoutCompletedEvent,
   CheckoutItem,

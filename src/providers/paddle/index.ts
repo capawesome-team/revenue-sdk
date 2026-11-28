@@ -56,6 +56,7 @@ const CAPABILITIES: RevenueCapabilities = {
   portalReturnUrl: false,
   prorationBehaviors: ['invoice_now', 'none', 'prorate'],
   revoke: true,
+  subscriptionQuantity: false,
   uncancel: true,
   usageBatchReporting: false,
   // Paddle has no usage API at all; usage must be metered externally and billed as a one-time
@@ -350,6 +351,10 @@ export function paddle(options: PaddleProviderOptions): RevenueProvider {
         },
       );
       return toSubscription(data.data);
+    },
+
+    async changeSubscriptionQuantity() {
+      throw unsupported('paddle', 'changing a subscription quantity');
     },
 
     async endSubscriptionTrial(params) {

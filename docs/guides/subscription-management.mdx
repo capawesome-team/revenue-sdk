@@ -228,8 +228,11 @@ Pick the proration behavior from `capabilities.prorationBehaviors`, as the snipp
 than hard-coding one of `'prorate'`, `'invoice_now'` or `'none'` — not every provider offers all three.
 The matrix is in [the capability matrix](/docs/reference/capability-matrix).
 
-There is no capability for seats: pass `quantity` only if you know your provider accepts it on a plan
-change, since Polar and Lemon Squeezy throw `unsupported` for anything but `1`.
+To change only the quantity, call `subscriptions.changeQuantity` where
+`capabilities.subscriptionQuantity` is `true`. Where it is `false`, Stripe, Paddle and Dodo Payments
+change the quantity through `subscriptions.changePlan` with the current `product` and the new
+`quantity`, and Lemon Squeezy offers no quantity change through the SDK. Each provider page has the
+details under Limitations, for example [Stripe](/docs/providers/stripe#limitations).
 
 ## The billing portal link
 

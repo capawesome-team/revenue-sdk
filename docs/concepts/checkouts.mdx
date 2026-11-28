@@ -12,7 +12,7 @@ normalized `Checkout` whose `url` you redirect the customer to; `checkouts.get` 
 
 ```ts
 const checkout = await client.checkouts.create({
-  items: [{ product: price.checkoutRef, quantity: 1 }],
+  items: [{ product: price.checkoutRef }],
   customerEmail: 'ada@example.com',
   successUrl: 'https://example.com/thanks',
   metadata: { userId: 'user_123' },
@@ -39,12 +39,13 @@ redirect(checkout.url);
 />
 
 The client validates `items` before any request is made: an empty array, an empty `product` string, or a
-`quantity` that isn't a positive integer throws `RevenueError` with code `validation`.
+`quantity` that isn't a positive integer throws `RevenueError` with code `validation`. Polar has its own
+rules for an item `quantity`, see [Polar](/docs/providers/polar#limitations).
 
 Three params are capability-gated and throw `unsupported` rather than being silently dropped —
 `successUrl` (`checkoutSuccessUrl`), `expiresAt` (`checkoutExpiresAt`) and `customAmount`
-(`checkoutCustomAmount`). A few finer limits are enforced by the adapters instead: Polar rejects an item
-`quantity` other than `1`, and Lemon Squeezy rejects a second item as well as `customerId` (pass
+(`checkoutCustomAmount`). A few finer limits are enforced by the adapters instead: Polar rejects items
+with different quantities, and Lemon Squeezy rejects a second item as well as `customerId` (pass
 `customerEmail`). Read the values off `client.capabilities`, or look them up in the
 [capability matrix](/docs/reference/capability-matrix#matrix):
 

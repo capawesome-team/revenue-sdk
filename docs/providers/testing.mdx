@@ -347,6 +347,7 @@ defaults to the parent product's ID:
 | `subscriptions.cancel`        | Sets `cancelAtPeriodEnd: true` and `endsAt = currentPeriodEnd`. Status unchanged.  |
 | `subscriptions.uncancel`      | Clears `cancelAtPeriodEnd` and `endsAt`.                                          |
 | `subscriptions.changePlan`    | Sets `productId` to `params.product`, and `quantity` when given.                   |
+| `subscriptions.changeQuantity`| Sets `quantity` to `params.quantity`.                                              |
 | `subscriptions.endTrial`      | Sets `status: 'active'` and clears `trialEndsAt`.                                 |
 | `subscriptions.pause`         | With `behavior: 'period_end'` sets `pauseAtPeriodEnd: true` and leaves the status alone; otherwise sets `status: 'paused'`. Stores `resumesAt` when given. |
 | `subscriptions.resume`        | Sets `status: 'active'`, clears `pauseAtPeriodEnd` and `resumesAt`.                |

@@ -152,6 +152,7 @@ export interface PolarSubscription {
   pause_at_period_end?: boolean | null;
   customer_id: string;
   product_id?: string | null;
+  units?: number | null;
   amount?: number | null;
   currency?: string | null;
   recurring_interval?: BillingInterval | null;
@@ -207,6 +208,9 @@ function toPriceModel(amountType: string): PriceModel {
       return 'metered';
     case 'seat_based':
       return 'seat_based';
+    // A unit price can be flat per unit, volume or graduated, so only `tiered` fits all three.
+    case 'unit_based':
+      return 'tiered';
     default:
       return 'custom';
   }
@@ -330,6 +334,8 @@ export function toSubscription(subscription: PolarSubscription): Subscription {
     pauseAtPeriodEnd: subscription.pause_at_period_end ?? false,
     customerId: String(subscription.customer_id),
     productId: subscription.product_id ?? undefined,
+    // Absent or `null` when the product has no unit price.
+    quantity: subscription.units ?? undefined,
     amount: subscription.amount ?? undefined,
     currency: subscription.currency ?? undefined,
     interval: subscription.recurring_interval ?? undefined,

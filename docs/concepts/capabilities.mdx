@@ -54,8 +54,9 @@ difference at integration time, in your own test suite.
 - **A list capability** — `pauseBehaviors`, `prorationBehaviors` — throws when the value you pass is not
   in the list. Omitting the value uses the provider's own default, so portable code can leave it out.
 - **Adapters raise `unsupported` too**, for the finer-grained limits a boolean can't express: a Polar
-  checkout with `quantity > 1`, a Lemon Squeezy checkout with more than one item or a `customerId`, a
-  Polar or Lemon Squeezy plan change with `quantity > 1`.
+  checkout whose items have different quantities, a Lemon Squeezy checkout with more than one item or a
+  `customerId`, a Polar plan change with any `quantity`, a Lemon Squeezy plan change with
+  `quantity > 1`.
 - **`unsupported` is not `validation`.** `validation` means the arguments are malformed and would be
   wrong on every provider — an empty ID, a negative `limit`. `unsupported` means they are well-formed
   but this provider has nowhere to put them. See [Errors](/docs/concepts/errors).

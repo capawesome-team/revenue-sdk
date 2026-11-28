@@ -99,6 +99,9 @@ model `amount` is `null` and the details live in `raw`:
 | `seat_based` | `null`              | `raw` (per-seat configuration)                                   |
 | `tiered`     | `null`              | `raw` (tier/graduated/volume/package tables)                     |
 
+On Polar a unit price reports `tiered`, and it is the price type that accepts a
+[quantity](/docs/providers/polar#limitations).
+
 ```ts
 if (price.model === 'fixed' && price.amount !== null) {
   render(formatMoney(price.amount, price.currency));

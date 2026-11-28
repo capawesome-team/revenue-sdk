@@ -102,16 +102,16 @@ Switching providers means swapping the `provider` argument — the rest of your 
 
 ## API at a glance
 
-| Namespace        | Methods                                                                                                        |
-| ---------------- | -------------------------------------------------------------------------------------------------------------- |
-| `products`       | `list` · `listAll` · `get`                                                                                     |
-| `checkouts`      | `create` · `get`                                                                                               |
-| `customers`      | `list` · `listAll` · `get` · `create` · `update`                                                               |
-| `subscriptions`  | `list` · `listAll` · `get` · `cancel` · `uncancel` · `changePlan` · `endTrial` · `pause` · `resume` · `revoke` |
-| `customerPortal` | `createSession`                                                                                                |
-| `orders`         | `list` · `listAll` · `get` · `getInvoiceUrl`                                                                   |
-| `usage`          | `report`                                                                                                       |
-| `licenseKeys`    | `list` · `listAll` · `get` · `update`                                                                          |
+| Namespace        | Methods                                                                                                                           |
+| ---------------- | --------------------------------------------------------------------------------------------------------------------------------- |
+| `products`       | `list` · `listAll` · `get`                                                                                                        |
+| `checkouts`      | `create` · `get`                                                                                                                  |
+| `customers`      | `list` · `listAll` · `get` · `create` · `update`                                                                                  |
+| `subscriptions`  | `list` · `listAll` · `get` · `cancel` · `uncancel` · `changePlan` · `changeQuantity` · `endTrial` · `pause` · `resume` · `revoke` |
+| `customerPortal` | `createSession`                                                                                                                   |
+| `orders`         | `list` · `listAll` · `get` · `getInvoiceUrl`                                                                                      |
+| `usage`          | `report`                                                                                                                          |
+| `licenseKeys`    | `list` · `listAll` · `get` · `update`                                                                                             |
 
 Every list returns an opaque cursor and has a `listAll` async generator that walks the pages for you. Every method accepts a `signal` for cancellation. Reads are retried once on a rate limit or a transient network error; writes are never replayed.
 
