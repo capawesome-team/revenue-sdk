@@ -3,6 +3,7 @@ import type {
   BaseParams,
   CancelSubscriptionParams,
   ChangeSubscriptionPlanParams,
+  ChangeSubscriptionQuantityParams,
   Checkout,
   CheckoutItem,
   CreateCheckoutParams,
@@ -29,6 +30,7 @@ import type {
   Page,
   PauseSubscriptionParams,
   Product,
+  ProrationBehavior,
   ProviderName,
   ReportUsageParams,
   ResumeSubscriptionParams,
@@ -86,6 +88,7 @@ export interface RevenueClient {
     cancel(params: CancelSubscriptionParams): Promise<Subscription>;
     uncancel(params: UncancelSubscriptionParams): Promise<Subscription>;
     changePlan(params: ChangeSubscriptionPlanParams): Promise<Subscription>;
+    changeQuantity(params: ChangeSubscriptionQuantityParams): Promise<Subscription>;
     endTrial(params: EndSubscriptionTrialParams): Promise<Subscription>;
     pause(params: PauseSubscriptionParams): Promise<Subscription>;
     resume(params: ResumeSubscriptionParams): Promise<Subscription>;
@@ -167,7 +170,13 @@ export function createClient(options: CreateClientOptions): RevenueClient {
   }
 
   function checkQuantity(quantity: number | undefined): void {
-    if (quantity !== undefined && (!Number.isInteger(quantity) || quantity < 1)) {
+    if (quantity !== undefined) {
+      requireQuantity(quantity);
+    }
+  }
+
+  function requireQuantity(quantity: number): void {
+    if (!Number.isInteger(quantity) || quantity < 1) {
       fail('validation', 'The quantity parameter must be a positive integer');
     }
   }
@@ -200,6 +209,12 @@ export function createClient(options: CreateClientOptions): RevenueClient {
     }
     if (expiresAt.getTime() <= Date.now()) {
       fail('validation', 'The expiresAt parameter must be in the future');
+    }
+  }
+
+  function requireProrationBehavior(behavior: ProrationBehavior | undefined): void {
+    if (behavior !== undefined && !provider.capabilities.prorationBehaviors.includes(behavior)) {
+      fail('unsupported', `${provider.name} does not support the ${behavior} proration behavior`);
     }
   }
 
@@ -411,16 +426,17 @@ export function createClient(options: CreateClientOptions): RevenueClient {
         requireNonEmpty(params.id, 'id');
         requireNonEmpty(params.product, 'product');
         checkQuantity(params.quantity);
-        if (
-          params.prorationBehavior !== undefined &&
-          !provider.capabilities.prorationBehaviors.includes(params.prorationBehavior)
-        ) {
-          fail(
-            'unsupported',
-            `${provider.name} does not support the ${params.prorationBehavior} proration behavior`,
-          );
-        }
+        requireProrationBehavior(params.prorationBehavior);
         return runWrite(params, () => provider.changeSubscriptionPlan(params));
+      },
+      changeQuantity: async (params) => {
+        requireNonEmpty(params.id, 'id');
+        requireQuantity(params.quantity);
+        if (!provider.capabilities.subscriptionQuantity) {
+          fail('unsupported', `${provider.name} cannot change a subscription quantity`);
+        }
+        requireProrationBehavior(params.prorationBehavior);
+        return runWrite(params, () => provider.changeSubscriptionQuantity(params));
       },
       endTrial: async (params) => {
         requireNonEmpty(params.id, 'id');

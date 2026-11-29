@@ -51,6 +51,10 @@ dodoPayments({ apiKey: process.env.DODO_PAYMENTS_TEST_API_KEY!, server: 'test' }
   `subscriptions.pause` and `subscriptions.resume` throw `unsupported` (`pause: false`) and
   `pauseAtPeriodEnd` is always `false`.
 - **No end-trial operation.** `subscriptions.endTrial` throws `unsupported` (`endTrial: false`).
+- **`subscriptions.changeQuantity` is not implemented for Dodo Payments yet.** It throws
+  `unsupported` (`subscriptionQuantity: false`). To change the quantity, call
+  `subscriptions.changePlan` with the current `product` and the new `quantity`. The SDK sends both in
+  one plan change.
 - **No `prorate` proration.** There is no defer-to-next-invoice mode, only `prorated_immediately` and
   `do_not_bill`. Omitting `prorationBehavior` behaves as `invoice_now`.
 - **No checkout expiry override.** It is fixed at 24 hours — 15 minutes when the session is created

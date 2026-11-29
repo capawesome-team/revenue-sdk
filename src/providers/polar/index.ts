@@ -1,6 +1,7 @@
 import { HttpClient } from '../../http.ts';
 import { pageNumberCursor } from '../../pagination.ts';
 import type {
+  CheckoutItem,
   ProrationBehavior,
   RevenueCapabilities,
   RevenueProvider,
@@ -51,6 +52,7 @@ const CAPABILITIES: RevenueCapabilities = {
   // anchor — neither matches the unified `none` ("switch now, bill nothing extra").
   prorationBehaviors: ['invoice_now', 'prorate'],
   revoke: true,
+  subscriptionQuantity: true,
   uncancel: true,
   usageBatchReporting: true,
   usageReporting: true,
@@ -83,6 +85,18 @@ function toLicenseKeyUpdateStatus(disabled: boolean | undefined): string | undef
 
 function toLicenseKeyExpiresAt(expiresAt: Date | null | undefined): string | null | undefined {
   return expiresAt === null ? null : expiresAt?.toISOString();
+}
+
+/**
+ * Polar's `products` are alternatives the buyer picks from, not a cart, so one quantity covers them
+ * all.
+ */
+function toCheckoutUnits(items: CheckoutItem[]): number | undefined {
+  const quantities = new Set(items.map((item) => item.quantity));
+  if (quantities.size > 1) {
+    throw unsupported('polar', 'items with different quantities on one checkout');
+  }
+  return items[0]?.quantity;
 }
 
 function toProrationBehavior(behavior: ProrationBehavior | undefined): string | undefined {
@@ -155,16 +169,15 @@ export function polar(options: PolarProviderOptions): RevenueProvider {
     },
 
     async createCheckout(params) {
-      const products = params.items.map((item) => {
-        if (item.quantity !== undefined && item.quantity !== 1) {
-          throw unsupported('polar', 'item quantities on checkouts');
-        }
-        return item.product;
-      });
+      const units = toCheckoutUnits(params.items);
       const { data } = await http.json<PolarCheckout>('/v1/checkouts/', {
         method: 'POST',
         body: {
-          products,
+          products: params.items.map((item) => item.product),
+          // The same number as the minimum and the maximum keeps the buyer from changing it.
+          units,
+          min_units: units,
+          max_units: units,
           // Applies to custom prices only; Polar ignores it for fixed and free ones.
           amount: params.customAmount,
           success_url: params.successUrl,
@@ -259,13 +272,25 @@ export function polar(options: PolarProviderOptions): RevenueProvider {
     },
 
     async changeSubscriptionPlan(params) {
-      if (params.quantity !== undefined && params.quantity !== 1) {
+      // `SubscriptionUpdate` is an exclusive union: `product_id` and `units` in one body are a 422.
+      if (params.quantity !== undefined) {
         throw unsupported('polar', 'quantities on plan changes');
       }
       return patchSubscription(
         params.id,
         {
           product_id: params.product,
+          proration_behavior: toProrationBehavior(params.prorationBehavior),
+        },
+        params.signal,
+      );
+    },
+
+    async changeSubscriptionQuantity(params) {
+      return patchSubscription(
+        params.id,
+        {
+          units: params.quantity,
           proration_behavior: toProrationBehavior(params.prorationBehavior),
         },
         params.signal,

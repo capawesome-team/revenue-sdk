@@ -134,15 +134,31 @@ subscription cannot be resurrected; create a new checkout instead.
 const subscription = await client.subscriptions.changePlan({
   id: 'SUBSCRIPTION_ID',
   product: yearlyPrice.checkoutRef,
-  quantity: 1,
   prorationBehavior: 'prorate',
 });
 ```
 
-`product` is a [`Price.checkoutRef`](/docs/concepts/products-and-prices), not a `Product.id`. Polar and
-Lemon Squeezy reject a `quantity` other than `1`. On Stripe the SDK sends the existing subscription
-item's ID with the change, so the classic double-billing bug cannot happen through the client; if the
-subscription comes back with no items, nothing is sent and `provider_error` is thrown instead.
+`product` is a [`Price.checkoutRef`](/docs/concepts/products-and-prices), not a `Product.id`. Some
+providers limit `quantity` on a plan change, see
+[the capability matrix](/docs/reference/capability-matrix#beyond-the-capability-object). On Stripe the
+SDK sends the existing subscription item's ID with the change, so the classic double-billing bug cannot
+happen through the client; if the subscription comes back with no items, nothing is sent and
+`provider_error` is thrown instead.
+
+### Change quantity
+
+```ts
+const subscription = await client.subscriptions.changeQuantity({
+  id: 'SUBSCRIPTION_ID',
+  quantity: 3,
+  prorationBehavior: 'invoice_now',
+});
+```
+
+Changes the quantity and keeps the plan. `quantity` must be a positive integer, and
+`prorationBehavior` is checked as it is for a plan change. Requires the `subscriptionQuantity`
+capability, otherwise the call throws `unsupported`. How Polar bills the change is on the
+[Polar page](/docs/providers/polar#provider-notes).
 
 ### End a trial early
 
@@ -195,7 +211,7 @@ throws `unsupported` — its cancel always runs to the end of the period.
 
 ## Proration behaviors
 
-`prorationBehavior` controls what happens to the money when a plan changes mid-period:
+`prorationBehavior` controls what happens to the money when a plan or a quantity changes mid-period:
 
 | Behavior      | Meaning                                                              |
 | ------------- | -------------------------------------------------------------------- |

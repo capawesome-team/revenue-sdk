@@ -318,10 +318,12 @@ export interface RevenueCapabilities {
   pauseBehaviors: PauseBehavior[];
   /** Whether `customerPortal.createSession` supports `returnUrl`. */
   portalReturnUrl: boolean;
-  /** Proration behaviors supported by `subscriptions.changePlan`. */
+  /** Proration behaviors supported by `subscriptions.changePlan` and `subscriptions.changeQuantity`. */
   prorationBehaviors: ProrationBehavior[];
   /** Whether `subscriptions.revoke` (cancel immediately) is supported. */
   revoke: boolean;
+  /** Whether `subscriptions.changeQuantity` is supported. */
+  subscriptionQuantity: boolean;
   /** Whether a scheduled cancellation can be reverted via `subscriptions.uncancel`. */
   uncancel: boolean;
   /** Whether `usage.report` accepts more than one event per call. */
@@ -429,6 +431,12 @@ export interface ChangeSubscriptionPlanParams extends BaseParams {
   prorationBehavior?: ProrationBehavior;
 }
 
+export interface ChangeSubscriptionQuantityParams extends BaseParams {
+  id: string;
+  quantity: number;
+  prorationBehavior?: ProrationBehavior;
+}
+
 export interface EndSubscriptionTrialParams extends BaseParams {
   id: string;
 }
@@ -531,6 +539,7 @@ export interface RevenueProvider {
   cancelSubscription(params: CancelSubscriptionParams): Promise<Subscription>;
   uncancelSubscription(params: UncancelSubscriptionParams): Promise<Subscription>;
   changeSubscriptionPlan(params: ChangeSubscriptionPlanParams): Promise<Subscription>;
+  changeSubscriptionQuantity(params: ChangeSubscriptionQuantityParams): Promise<Subscription>;
   endSubscriptionTrial(params: EndSubscriptionTrialParams): Promise<Subscription>;
   pauseSubscription(params: PauseSubscriptionParams): Promise<Subscription>;
   resumeSubscription(params: ResumeSubscriptionParams): Promise<Subscription>;

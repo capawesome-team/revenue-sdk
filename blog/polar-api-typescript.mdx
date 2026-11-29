@@ -117,7 +117,7 @@ lets the same checkout code target Stripe price IDs or Lemon Squeezy variant IDs
 
 Two Polar-specific constraints:
 
-- **No item quantities.** A checkout item with a `quantity` other than `1` is rejected rather than silently ignored.
+- **One quantity per checkout.** Polar offers the items of a checkout as alternatives, so items with different quantities are rejected rather than silently merged.
 - **No idempotency keys.** Polar's API has none, so a retried `checkouts.create` can create a second checkout. Do not wrap checkout creation in a generic retry.
 
 `metadata` is copied onto the resulting order and subscription, which is the cleanest way to link a

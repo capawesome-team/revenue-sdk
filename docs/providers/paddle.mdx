@@ -59,6 +59,9 @@ paddle({ apiKey: process.env.PADDLE_SANDBOX_API_KEY!, server: 'sandbox' });
   throws `unsupported` and `Checkout.expiresAt` is always `undefined`.
 - **No pay-what-you-want.** `checkouts.create({ customAmount })` throws `unsupported`.
 - **No cancellation reasons.** Passing `reason` or `comment` throws `unsupported`.
+- **`subscriptions.changeQuantity` is not implemented for Paddle yet.** It throws `unsupported`
+  (`subscriptionQuantity: false`). To change the quantity, call `subscriptions.changePlan` with the
+  current `product` and the new `quantity`. The SDK sends both in one update of the subscription.
 - **`orders.list({ limit })` clamps to 30.** `/transactions` rejects `per_page > 30`, unlike every other
   Paddle collection (200).
 

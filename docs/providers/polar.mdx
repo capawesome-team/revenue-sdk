@@ -69,8 +69,16 @@ polar({
 - **No `none` proration.** `next_period` defers the plan change itself and `reset` restarts the billing
   anchor — neither means "switch now, bill nothing extra", so the SDK refuses rather than pick a
   lookalike.
-- **No item quantities.** A checkout item or a plan change with `quantity` other than `1` throws
-  `unsupported`.
+- **One quantity per checkout.** Polar offers the items of a checkout as alternatives, not as a cart, so
+  items with different quantities throw `unsupported`. With a quantity the number is fixed on the
+  checkout page. Without one, the buyer of a product with a unit price picks the number there.
+- **A quantity needs a unit price.** Pass an item `quantity` only for a product with a unit price, and
+  leave it out otherwise. For any other product Polar refuses it, `quantity: 1` included, and
+  `checkouts.create` fails with `RevenueError { code: 'validation' }`. `subscriptions.changeQuantity`
+  on a subscription whose product has no unit price fails with `validation` too (Polar answers 422
+  `NotAUnitBasedSubscription`).
+- **No quantity on a plan change.** A plan change with any `quantity`, `1` included, throws
+  `unsupported`. Change the quantity with `subscriptions.changeQuantity` in a second call.
 - **`customAmount` applies to pay-what-you-want prices only.** Polar **ignores** it for fixed and free
   prices rather than failing, and the accepted range comes from the price's own
   `minimum_amount`/`maximum_amount`.
@@ -166,6 +174,12 @@ See [Orders](/docs/concepts/orders) for the model. Polar specifics:
 - **`Price.checkoutRef` is the product ID**, not a price ID — Polar checkouts take `products: string[]`.
 - **Resume takes effect immediately.** `subscriptions.resume` starts a new billing period and charges
   the customer — it is not a "continue where we left off" operation.
+- **A quantity change takes effect immediately.** How `subscriptions.changeQuantity` bills it depends
+  on `prorationBehavior`. With `invoice_now` a raise is charged at once, and a declined card fails the
+  call with `RevenueError { code: 'payment_required' }` and leaves the quantity unchanged. With
+  `prorate` the difference goes on the next invoice. Without a value Polar uses the default of the
+  organization. A decrease is credited the same way. Once a cancellation is scheduled, the change
+  fails with `forbidden`.
 - **A customer email must be unique within the organization.** `customers.create`, and an email change
   through `customers.update`, fails with `RevenueError { code: 'validation' }` when the address is
   already taken.

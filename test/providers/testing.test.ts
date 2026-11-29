@@ -93,6 +93,8 @@ describe('createInMemoryProvider', () => {
     expect(uncanceled.cancelAtPeriodEnd).toBe(false);
     const changed = await provider.changeSubscriptionPlan({ id: 'sub-1', product: 'product-9' });
     expect(changed.productId).toBe('product-9');
+    const changedQuantity = await provider.changeSubscriptionQuantity({ id: 'sub-1', quantity: 3 });
+    expect(changedQuantity.quantity).toBe(3);
     const revoked = await provider.revokeSubscription({ id: 'sub-1' });
     expect(revoked.status).toBe('canceled');
     expect(provider.state.subscriptions[0]!.status).toBe('canceled');

@@ -53,6 +53,7 @@ const CAPABILITIES: RevenueCapabilities = {
   portalReturnUrl: false,
   prorationBehaviors: ['invoice_now', 'prorate', 'none'],
   revoke: false,
+  subscriptionQuantity: false,
   uncancel: true,
   usageBatchReporting: false,
   // `POST /v1/usage-records` keys on a subscription-item ID rather than a customer (ambiguous once a
@@ -435,6 +436,10 @@ export function lemonSqueezy(options: LemonSqueezyProviderOptions): RevenueProvi
         attributes.disable_prorations = true;
       }
       return patchSubscription(params.id, attributes, params.signal);
+    },
+
+    async changeSubscriptionQuantity() {
+      throw unsupported('lemon-squeezy', 'changing a subscription quantity');
     },
 
     async endSubscriptionTrial(params) {

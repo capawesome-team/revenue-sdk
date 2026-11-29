@@ -1,7 +1,13 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createClient } from '../../src/client.ts';
 import { RevenueError } from '../../src/errors.ts';
-import type { Page, RevenueCapabilities, RevenueProvider, Subscription } from '../../src/types.ts';
+import type {
+  ChangeSubscriptionQuantityParams,
+  Page,
+  RevenueCapabilities,
+  RevenueProvider,
+  Subscription,
+} from '../../src/types.ts';
 
 const ALL_CAPABILITIES: RevenueCapabilities = {
   cancellationReason: true,
@@ -20,6 +26,7 @@ const ALL_CAPABILITIES: RevenueCapabilities = {
   portalReturnUrl: true,
   prorationBehaviors: ['invoice_now', 'none', 'prorate'],
   revoke: true,
+  subscriptionQuantity: true,
   uncancel: true,
   usageBatchReporting: true,
   usageReporting: true,
@@ -49,6 +56,7 @@ function fakeProvider(
     cancelSubscription: notImplemented,
     uncancelSubscription: notImplemented,
     changeSubscriptionPlan: notImplemented,
+    changeSubscriptionQuantity: notImplemented,
     endSubscriptionTrial: notImplemented,
     pauseSubscription: notImplemented,
     resumeSubscription: notImplemented,
@@ -324,6 +332,23 @@ describe('createClient', () => {
         'validation',
       );
     });
+
+    it('rejects a missing subscription quantity or one that is not a positive integer', async () => {
+      const changeSubscriptionQuantity = vi.fn();
+      const client = createClient({ provider: fakeProvider({ changeSubscriptionQuantity }) });
+      // An untyped caller can leave out the required quantity.
+      const withoutQuantity = { id: 's1' } as ChangeSubscriptionQuantityParams;
+      await expectRevenueError(client.subscriptions.changeQuantity(withoutQuantity), 'validation');
+      await expectRevenueError(
+        client.subscriptions.changeQuantity({ id: 's1', quantity: 0 }),
+        'validation',
+      );
+      await expectRevenueError(
+        client.subscriptions.changeQuantity({ id: 's1', quantity: 2.5 }),
+        'validation',
+      );
+      expect(changeSubscriptionQuantity).not.toHaveBeenCalled();
+    });
   });
 
   describe('capability gating', () => {
@@ -356,6 +381,22 @@ describe('createClient', () => {
         client.subscriptions.changePlan({ id: 's1', product: 'p1', prorationBehavior: 'none' }),
         'unsupported',
       );
+      await expectRevenueError(
+        client.subscriptions.changeQuantity({ id: 's1', quantity: 2, prorationBehavior: 'none' }),
+        'unsupported',
+      );
+    });
+
+    it('rejects a subscription quantity change when unsupported', async () => {
+      const changeSubscriptionQuantity = vi.fn();
+      const client = createClient({
+        provider: fakeProvider({ changeSubscriptionQuantity }, { subscriptionQuantity: false }),
+      });
+      await expectRevenueError(
+        client.subscriptions.changeQuantity({ id: 's1', quantity: 2 }),
+        'unsupported',
+      );
+      expect(changeSubscriptionQuantity).not.toHaveBeenCalled();
     });
 
     it('rejects endTrial, revoke, and uncancel when unsupported', async () => {

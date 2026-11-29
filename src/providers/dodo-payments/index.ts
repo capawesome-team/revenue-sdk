@@ -53,6 +53,7 @@ const CAPABILITIES: RevenueCapabilities = {
   // `prorated_immediately` and `do_not_bill`; there is no defer-to-next-invoice mode.
   prorationBehaviors: ['invoice_now', 'none'],
   revoke: true,
+  subscriptionQuantity: false,
   uncancel: true,
   usageBatchReporting: true,
   usageReporting: true,
@@ -257,6 +258,10 @@ export function dodoPayments(options: DodoPaymentsProviderOptions): RevenueProvi
         signal: params.signal,
       });
       return toSubscription(data);
+    },
+
+    async changeSubscriptionQuantity() {
+      throw unsupported('dodo-payments', 'changing a subscription quantity');
     },
 
     async endSubscriptionTrial() {

@@ -107,6 +107,7 @@ describe('polar', () => {
     expect(provider.capabilities.prorationBehaviors).toEqual(['invoice_now', 'prorate']);
     expect(provider.capabilities.pause).toBe(true);
     expect(provider.capabilities.pauseBehaviors).toEqual(['period_end']);
+    expect(provider.capabilities.subscriptionQuantity).toBe(true);
     expect(provider.capabilities.usageReporting).toBe(true);
     expect(provider.capabilities.licenseKeys).toBe(true);
     expect(provider.capabilities.listOrdersByCustomer).toBe(true);
@@ -169,6 +170,17 @@ describe('polar', () => {
     });
   });
 
+  it('maps a unit price to the tiered model without an amount', async () => {
+    const { provider } = setup(() => ({
+      json: {
+        ...PRODUCT,
+        prices: [{ id: 'price-uuid-3', amount_type: 'unit_based', price_currency: 'usd' }],
+      },
+    }));
+    const product = await provider.getProduct({ id: 'prod-uuid-1' });
+    expect(product.prices[0]).toMatchObject({ id: 'price-uuid-3', model: 'tiered', amount: null });
+  });
+
   describe('createCheckout', () => {
     it('posts products, success url, and metadata', async () => {
       const { provider, stub } = setup(() => ({
@@ -218,12 +230,69 @@ describe('polar', () => {
       });
     });
 
-    it('rejects item quantities', async () => {
-      const { provider } = setup(() => ({ json: {} }));
+    it('locks the quantity by sending it as units, min_units and max_units', async () => {
+      const { provider, stub } = setup(() => ({
+        json: { id: 'checkout-1', status: 'open', url: 'https://polar.sh/checkout/secret' },
+      }));
+      await provider.createCheckout({
+        items: [
+          { product: 'prod-uuid-1', quantity: 3 },
+          { product: 'prod-uuid-2', quantity: 3 },
+        ],
+      });
+      expect(JSON.parse(stub.requests[0]!.body!)).toEqual({
+        products: ['prod-uuid-1', 'prod-uuid-2'],
+        units: 3,
+        min_units: 3,
+        max_units: 3,
+      });
+    });
+
+    it('surfaces the refusal of a quantity for a product without a unit price as validation', async () => {
+      const { provider } = setup(() => ({
+        status: 422,
+        json: {
+          error: 'PolarRequestValidationError',
+          detail: [
+            {
+              type: 'value_error',
+              loc: ['body', 'min_units'],
+              msg: 'min_units can only be set for unit-based pricing.',
+              input: 1,
+            },
+            {
+              type: 'value_error',
+              loc: ['body', 'max_units'],
+              msg: 'max_units can only be set for unit-based pricing.',
+              input: 1,
+            },
+          ],
+        },
+      }));
+      const checkout = provider.createCheckout({
+        items: [{ product: 'prod-uuid-1', quantity: 1 }],
+      });
+      await expectRevenueError(checkout, 'validation');
+      // Built from `loc` and `msg` only, so the echoed `input` never reaches the message.
+      await expect(checkout).rejects.toMatchObject({
+        message:
+          'PolarRequestValidationError: body.min_units: min_units can only be set for unit-based ' +
+          'pricing.; body.max_units: max_units can only be set for unit-based pricing.',
+      });
+    });
+
+    it('rejects items with different quantities', async () => {
+      const { provider, stub } = setup(() => ({ json: {} }));
       await expectRevenueError(
-        provider.createCheckout({ items: [{ product: 'p1', quantity: 2 }] }),
+        provider.createCheckout({
+          items: [
+            { product: 'prod-uuid-1', quantity: 2 },
+            { product: 'prod-uuid-2', quantity: 3 },
+          ],
+        }),
         'unsupported',
       );
+      expect(stub.requests).toHaveLength(0);
     });
   });
 
@@ -346,6 +415,15 @@ describe('polar', () => {
       ]);
     });
 
+    it('maps units to quantity and leaves it absent when units is null', async () => {
+      const withUnits = setup(() => ({ json: { ...SUBSCRIPTION, units: 5 } }));
+      const subscription = await withUnits.provider.getSubscription({ id: 'sub-uuid-1' });
+      expect(subscription.quantity).toBe(5);
+      const withoutUnits = setup(() => ({ json: { ...SUBSCRIPTION, units: null } }));
+      const fixedPrice = await withoutUnits.provider.getSubscription({ id: 'sub-uuid-1' });
+      expect(fixedPrice.quantity).toBeUndefined();
+    });
+
     it('leaves meters absent when the payload has none', async () => {
       const { provider } = setup(() => ({ json: SUBSCRIPTION }));
       const subscription = await provider.getSubscription({ id: 'sub-uuid-1' });
@@ -444,6 +522,15 @@ describe('polar', () => {
       });
     });
 
+    it('rejects every quantity on a plan change, 1 included', async () => {
+      const { provider, stub } = setup(() => ({ json: SUBSCRIPTION }));
+      await expectRevenueError(
+        provider.changeSubscriptionPlan({ id: 'sub-uuid-1', product: 'prod-uuid-2', quantity: 1 }),
+        'unsupported',
+      );
+      expect(stub.requests).toHaveLength(0);
+    });
+
     it('rejects the none proration behavior', async () => {
       const { provider } = setup(() => ({ json: SUBSCRIPTION }));
       await expectRevenueError(
@@ -454,6 +541,20 @@ describe('polar', () => {
         }),
         'unsupported',
       );
+    });
+
+    it('changes the quantity as units with mapped proration behavior', async () => {
+      const { provider, stub } = setup(() => ({ json: { ...SUBSCRIPTION, units: 4 } }));
+      const subscription = await provider.changeSubscriptionQuantity({
+        id: 'sub-uuid-1',
+        quantity: 4,
+        prorationBehavior: 'invoice_now',
+      });
+      const request = stub.requests[0]!;
+      expect(request.method).toBe('PATCH');
+      expect(request.url).toBe('https://api.polar.sh/v1/subscriptions/sub-uuid-1');
+      expect(JSON.parse(request.body!)).toEqual({ units: 4, proration_behavior: 'invoice' });
+      expect(subscription.quantity).toBe(4);
     });
 
     it('ends a trial immediately', async () => {

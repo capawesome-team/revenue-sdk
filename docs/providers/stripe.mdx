@@ -67,6 +67,9 @@ live data. There is no `server` option — swap the key via environment variable
   call. See [Usage-based billing](/docs/concepts/usage-based-billing#reporting-many-events).
 - **Pause is immediate only.** `subscriptions.pause({ behavior: 'period_end' })` throws `unsupported` —
   scheduling a pause would require Subscription Schedules — and `pauseAtPeriodEnd` is always `false`.
+- **`subscriptions.changeQuantity` is not implemented for Stripe yet.** It throws `unsupported`
+  (`subscriptionQuantity: false`). To change the quantity, call `subscriptions.changePlan` with the
+  current `product` and the new `quantity`. The SDK sends both in one update of the subscription item.
 - **A checkout expiry must be 30 minutes to 24 hours out.** The SDK deliberately does not enforce
   Stripe's window client-side: it is measured against Stripe's clock, so a boundary value would be
   rejected by clock skew alone. Stripe's `400` maps to `RevenueError { code: 'validation' }`.

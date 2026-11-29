@@ -41,6 +41,7 @@ const DEFAULT_CAPABILITIES: RevenueCapabilities = {
   portalReturnUrl: true,
   prorationBehaviors: ['invoice_now', 'none', 'prorate'],
   revoke: true,
+  subscriptionQuantity: true,
   uncancel: true,
   usageBatchReporting: true,
   usageReporting: true,
@@ -399,6 +400,12 @@ export function createInMemoryProvider(
       if (params.quantity !== undefined) {
         subscription.quantity = params.quantity;
       }
+      return subscription;
+    },
+
+    async changeSubscriptionQuantity(params) {
+      const subscription = getSubscriptionById(params.id);
+      subscription.quantity = params.quantity;
       return subscription;
     },
 
