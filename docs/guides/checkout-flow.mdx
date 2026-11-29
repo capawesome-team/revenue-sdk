@@ -57,9 +57,11 @@ step.
     expiresAt: client.capabilities.checkoutExpiresAt ? new Date(Date.now() + 60 * 60 * 1000) : undefined,
     ```
 
-    Where `checkoutExpiresAt` is `false` the provider applies its own fixed lifetime. One difference has
-    no flag: Lemon Squeezy rejects `customerId` on checkouts and throws `unsupported`, so send
-    `customerEmail` there. See the [capability matrix](/docs/reference/capability-matrix) and
+    Where `checkoutExpiresAt` is `false` the provider applies its own fixed lifetime. To skip the
+    product's trial and charge a returning customer at once, pass `trial: 'none'`. It needs
+    `checkoutTrial`, and without it the call throws `unsupported`. One difference has no flag: Lemon
+    Squeezy rejects `customerId` on checkouts and throws `unsupported`, so send `customerEmail` there.
+    See the [capability matrix](/docs/reference/capability-matrix) and
     [Checkouts](/docs/concepts/checkouts).
   </Step>
   <Step title="Redirect the customer">

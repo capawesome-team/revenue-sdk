@@ -360,6 +360,9 @@ export function createClient(options: CreateClientOptions): RevenueClient {
           fail('unsupported', `${provider.name} does not support a custom checkout amount`);
         }
         checkCustomAmount(params.customAmount);
+        if (params.trial === 'none' && !provider.capabilities.checkoutTrial) {
+          fail('unsupported', `${provider.name} cannot skip the trial of a checkout`);
+        }
         return runWrite(params, () => provider.createCheckout(params));
       },
       get: async (params) => {

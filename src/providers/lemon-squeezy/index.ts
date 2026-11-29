@@ -39,6 +39,7 @@ const CAPABILITIES: RevenueCapabilities = {
   checkoutExpiresAt: true,
   checkoutStatus: false,
   checkoutSuccessUrl: true,
+  checkoutTrial: true,
   // The customer object has no metadata field at all — not even a custom-data one.
   customerMetadata: false,
   endTrial: true,
@@ -284,6 +285,7 @@ export function lemonSqueezy(options: LemonSqueezyProviderOptions): RevenueProvi
               ...(params.expiresAt !== undefined
                 ? { expires_at: params.expiresAt.toISOString() }
                 : {}),
+              ...(params.trial === 'none' ? { checkout_options: { skip_trial: true } } : {}),
               product_options: {
                 enabled_variants: [Number(item.product)],
                 ...(params.successUrl !== undefined ? { redirect_url: params.successUrl } : {}),

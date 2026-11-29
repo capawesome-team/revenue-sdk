@@ -300,6 +300,8 @@ export interface RevenueCapabilities {
   checkoutStatus: boolean;
   /** Whether `checkouts.create` supports `successUrl`. Paddle configures redirects in Paddle.js instead. */
   checkoutSuccessUrl: boolean;
+  /** Whether `checkouts.create` supports `trial: 'none'`. */
+  checkoutTrial: boolean;
   /** Whether `customers.create` and `customers.update` support `metadata`. */
   customerMetadata: boolean;
   /** Whether `subscriptions.endTrial` is supported. */
@@ -347,6 +349,9 @@ export interface CheckoutItem {
   quantity?: number;
 }
 
+/** Whether a checkout leaves the product's trial to the provider or skips it. */
+export type CheckoutTrial = 'none' | 'product';
+
 export interface CreateCheckoutParams extends BaseParams {
   items: CheckoutItem[];
   /** Where the customer is sent after a completed checkout. */
@@ -367,6 +372,11 @@ export interface CreateCheckoutParams extends BaseParams {
    * rejects anything outside that window itself.
    */
   expiresAt?: Date;
+  /**
+   * `'none'` skips the trial of the product, so the customer is charged at once. Requires the
+   * `checkoutTrial` capability. `'product'`, the default, leaves the trial to the provider.
+   */
+  trial?: CheckoutTrial;
 }
 
 export interface GetCheckoutParams extends BaseParams {

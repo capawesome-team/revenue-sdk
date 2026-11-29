@@ -15,6 +15,7 @@ const ALL_CAPABILITIES: RevenueCapabilities = {
   checkoutExpiresAt: true,
   checkoutStatus: true,
   checkoutSuccessUrl: true,
+  checkoutTrial: true,
   customerMetadata: true,
   endTrial: true,
   hostedCheckout: true,
@@ -551,6 +552,20 @@ describe('createClient', () => {
         provider: fakeProvider({ createCheckout }, { checkoutCustomAmount: false }),
       });
       await client.checkouts.create({ items: [{ product: 'p1' }] });
+      expect(createCheckout).toHaveBeenCalledOnce();
+    });
+
+    it('rejects a checkout without the trial when unsupported but still creates one with it', async () => {
+      const createCheckout = vi.fn().mockResolvedValue({ id: 'c1', url: 'https://x', raw: {} });
+      const client = createClient({
+        provider: fakeProvider({ createCheckout }, { checkoutTrial: false }),
+      });
+      await expectRevenueError(
+        client.checkouts.create({ items: [{ product: 'p1' }], trial: 'none' }),
+        'unsupported',
+      );
+      expect(createCheckout).not.toHaveBeenCalled();
+      await client.checkouts.create({ items: [{ product: 'p1' }], trial: 'product' });
       expect(createCheckout).toHaveBeenCalledOnce();
     });
 

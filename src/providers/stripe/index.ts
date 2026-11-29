@@ -41,6 +41,8 @@ const CAPABILITIES: RevenueCapabilities = {
   checkoutExpiresAt: true,
   checkoutStatus: true,
   checkoutSuccessUrl: true,
+  // The SDK passes no trial to a checkout session.
+  checkoutTrial: false,
   customerMetadata: true,
   endTrial: true,
   hostedCheckout: true,

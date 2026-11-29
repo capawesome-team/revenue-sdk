@@ -30,6 +30,7 @@ const DEFAULT_CAPABILITIES: RevenueCapabilities = {
   checkoutExpiresAt: true,
   checkoutStatus: true,
   checkoutSuccessUrl: true,
+  checkoutTrial: true,
   customerMetadata: true,
   endTrial: true,
   hostedCheckout: true,

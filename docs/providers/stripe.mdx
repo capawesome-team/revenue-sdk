@@ -61,6 +61,8 @@ live data. There is no `server` option — swap the key via environment variable
   license). See [License keys](/docs/concepts/license-keys).
 - **No pay-what-you-want.** `checkouts.create({ customAmount })` throws `unsupported`
   (`checkoutCustomAmount: false`).
+- **`trial: 'none'` is not implemented for Stripe yet.** `checkouts.create({ trial: 'none' })` throws
+  `unsupported` (`checkoutTrial: false`). A checkout through this SDK passes no trial to Stripe.
 - **One usage event per call.** `POST /v1/billing/meter_events`, the endpoint the SDK uses, records one
   meter event per call. So `usageBatchReporting` is `false` and `usage.report` with more than one
   event throws `unsupported`. Send a list of one per

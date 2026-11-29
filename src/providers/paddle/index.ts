@@ -41,6 +41,8 @@ const CAPABILITIES: RevenueCapabilities = {
   checkoutStatus: true,
   // Success redirects are configured in Paddle.js on the merchant's checkout page.
   checkoutSuccessUrl: false,
+  // Skipping the trial of a price is not wired up yet.
+  checkoutTrial: false,
   customerMetadata: true,
   endTrial: true,
   // The returned checkout URL requires the merchant's own Paddle.js page (default payment
