@@ -1,5 +1,16 @@
 # Changelog
 
+## [0.4.0](https://github.com/capawesome-team/revenue-sdk/compare/v0.3.1...v0.4.0) (2026-11-29)
+
+
+### ⚠ BREAKING CHANGES
+
+* **polar:** `RevenueProvider` has a new required method `changeSubscriptionQuantity`, and `RevenueCapabilities` has a new required key `subscriptionQuantity`. A custom provider does not compile until it adds both. On Polar a checkout item `quantity` is now always sent, also `quantity: 1`. Pass it only for a product with a unit price, because Polar refuses it for any other product and the call fails with `validation`. On Polar a checkout whose items have different quantities now throws `unsupported`. On Polar `subscriptions.changePlan` now throws `unsupported` for every `quantity`, also `quantity: 1`. Change the quantity with `subscriptions.changeQuantity`. A Polar price with a unit price now reports `Price.model: 'tiered'` instead of `'custom'`.
+
+### Features
+
+* **polar:** support quantities on subscriptions ([5b0e91a](https://github.com/capawesome-team/revenue-sdk/commit/5b0e91a16adc5cd540da5c7cbafa502c49e4b592))
+
 ## [0.3.1](https://github.com/capawesome-team/revenue-sdk/compare/v0.3.0...v0.3.1) (2026-11-24)
 
 
