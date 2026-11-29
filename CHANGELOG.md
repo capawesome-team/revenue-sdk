@@ -1,5 +1,16 @@
 # Changelog
 
+## [0.5.0](https://github.com/capawesome-team/revenue-sdk/compare/v0.4.0...v0.5.0) (2026-11-29)
+
+
+### ⚠ BREAKING CHANGES
+
+* `RevenueCapabilities` has a new required key `checkoutTrial`. A custom provider does not compile until it adds it.
+
+### Features
+
+* let a checkout skip the trial of its product ([#22](https://github.com/capawesome-team/revenue-sdk/issues/22)) ([bd95ae2](https://github.com/capawesome-team/revenue-sdk/commit/bd95ae20c6fa44aa236847a23eca80553ae1c286))
+
 ## [0.4.0](https://github.com/capawesome-team/revenue-sdk/compare/v0.3.1...v0.4.0) (2026-11-29)
 
 
