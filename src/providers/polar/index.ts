@@ -39,6 +39,7 @@ const CAPABILITIES: RevenueCapabilities = {
   checkoutExpiresAt: false,
   checkoutStatus: true,
   checkoutSuccessUrl: true,
+  checkoutTrial: true,
   customerMetadata: true,
   endTrial: true,
   hostedCheckout: true,
@@ -180,6 +181,7 @@ export function polar(options: PolarProviderOptions): RevenueProvider {
           max_units: units,
           // Applies to custom prices only; Polar ignores it for fixed and free ones.
           amount: params.customAmount,
+          allow_trial: params.trial === 'none' ? false : undefined,
           success_url: params.successUrl,
           customer_id: params.customerId,
           customer_email: params.customerEmail,

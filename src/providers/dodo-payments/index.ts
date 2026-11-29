@@ -39,6 +39,8 @@ const CAPABILITIES: RevenueCapabilities = {
   checkoutExpiresAt: false,
   checkoutStatus: true,
   checkoutSuccessUrl: true,
+  // The checkout's `subscription_data.trial_period_days` is not wired up yet.
+  checkoutTrial: false,
   customerMetadata: true,
   // Dodo has no end-trial operation.
   endTrial: false,

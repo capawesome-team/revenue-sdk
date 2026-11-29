@@ -1,6 +1,6 @@
 ---
 title: Checkouts
-description: Create and read checkouts — the params, the capability gates on successUrl, expiresAt and customAmount, metadata, and status semantics.
+description: Create and read checkouts — the params, the capability gates on successUrl, expiresAt, customAmount and trial, metadata, and status semantics.
 sidebar:
   label: Checkouts
 ---
@@ -34,6 +34,7 @@ redirect(checkout.url);
     metadata: { type: 'Record<string, string | number | boolean>', required: false, description: 'Copied onto the resulting order/subscription where the provider supports it.' },
     customAmount: { type: 'number', required: false, description: 'What to charge for a pay-what-you-want price, in minor units. Requires the checkoutCustomAmount capability.' },
     expiresAt: { type: 'Date', required: false, description: 'When the checkout link stops working. Requires the checkoutExpiresAt capability.' },
+    trial: { type: "'none' | 'product'", required: false, default: "'product'", description: "'none' skips the product's trial, so the customer is charged at once. Requires the checkoutTrial capability." },
     signal: { type: 'AbortSignal', required: false, description: 'Abort the request.' },
   }}
 />
@@ -42,12 +43,12 @@ The client validates `items` before any request is made: an empty array, an empt
 `quantity` that isn't a positive integer throws `RevenueError` with code `validation`. Polar has its own
 rules for an item `quantity`, see [Polar](/docs/providers/polar#limitations).
 
-Three params are capability-gated and throw `unsupported` rather than being silently dropped —
-`successUrl` (`checkoutSuccessUrl`), `expiresAt` (`checkoutExpiresAt`) and `customAmount`
-(`checkoutCustomAmount`). A few finer limits are enforced by the adapters instead: Polar rejects items
-with different quantities, and Lemon Squeezy rejects a second item as well as `customerId` (pass
-`customerEmail`). Read the values off `client.capabilities`, or look them up in the
-[capability matrix](/docs/reference/capability-matrix#matrix):
+Four params are capability-gated and throw `unsupported` rather than being silently dropped —
+`successUrl` (`checkoutSuccessUrl`), `expiresAt` (`checkoutExpiresAt`), `customAmount`
+(`checkoutCustomAmount`) and `trial: 'none'` (`checkoutTrial`). A few finer limits are enforced by the
+adapters instead: Polar rejects items with different quantities, and Lemon Squeezy rejects a second
+item as well as `customerId` (pass `customerEmail`). Read the values off `client.capabilities`, or
+look them up in the [capability matrix](/docs/reference/capability-matrix#matrix):
 
 ```ts
 await client.checkouts.create({
@@ -137,6 +138,24 @@ Neither provider fails when the price is *not* a pay-what-you-want one — Polar
 amount "will be ignored for fixed and free prices", so a misaimed `customAmount` silently charges the
 catalog amount. Confirm `price.model === 'custom'` before you send one.
 :::
+
+## Skipping the trial
+
+A product can come with a trial. By default the checkout leaves it to the provider, and Polar and
+Lemon Squeezy then start the product's trial. Pass `trial: 'none'` to skip it, so the customer is
+charged at once. That fits a customer who already had a trial, for example one you move to a new
+product. It is gated by `checkoutTrial`, which is `true` on Polar and Lemon Squeezy only:
+
+```ts
+await client.checkouts.create({
+  items: [{ product: price.checkoutRef }],
+  trial: 'none',
+});
+```
+
+On the other providers `trial: 'none'` throws `unsupported` before any request. `trial: 'product'` is
+the default and is accepted everywhere. A checkout through this SDK passes no trial to Stripe. See
+[Stripe](/docs/providers/stripe#limitations).
 
 ## Metadata
 

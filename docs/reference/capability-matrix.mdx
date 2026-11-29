@@ -19,6 +19,7 @@ and throws `unsupported` rather than silently dropping an option — see
 | `checkoutExpiresAt`           | `boolean`                | `false`                      | `true`                               | `true`                               | `false`                              | `false`                   |
 | `checkoutStatus`              | `boolean`                | `true`                       | `false`                              | `true`                               | `true`                               | `true`                    |
 | `checkoutSuccessUrl`          | `boolean`                | `true`                       | `true`                               | `true`                               | `false`                              | `true`                    |
+| `checkoutTrial`               | `boolean`                | `true`                       | `true`                               | `false`                              | `false`                              | `false`                   |
 | `customerMetadata`            | `boolean`                | `true`                       | `false`                              | `true`                               | `true`                               | `true`                    |
 | `endTrial`                    | `boolean`                | `true`                       | `true`                               | `true`                               | `true`                               | `false`                   |
 | `hostedCheckout`              | `boolean`                | `true`                       | `true`                               | `true`                               | `false`                              | `true`                    |
@@ -67,6 +68,11 @@ see [Testing provider](/docs/providers/testing).
       type: 'boolean',
       description:
         'Whether checkouts.create accepts successUrl. Passing it without support throws unsupported (Paddle configures redirects in Paddle.js).',
+    },
+    checkoutTrial: {
+      type: 'boolean',
+      description:
+        "Whether checkouts.create accepts trial: 'none', which skips the product's trial so the customer is charged at once. Passing it without support throws unsupported.",
     },
     customerMetadata: {
       type: 'boolean',

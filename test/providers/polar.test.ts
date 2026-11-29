@@ -230,6 +230,19 @@ describe('polar', () => {
       });
     });
 
+    it('sends allow_trial false only for a checkout without the trial', async () => {
+      const { provider, stub } = setup(() => ({
+        json: { id: 'checkout-1', status: 'open', url: 'https://polar.sh/checkout/secret' },
+      }));
+      await provider.createCheckout({ items: [{ product: 'prod-uuid-1' }], trial: 'none' });
+      await provider.createCheckout({ items: [{ product: 'prod-uuid-1' }], trial: 'product' });
+      expect(JSON.parse(stub.requests[0]!.body!)).toEqual({
+        products: ['prod-uuid-1'],
+        allow_trial: false,
+      });
+      expect(JSON.parse(stub.requests[1]!.body!)).toEqual({ products: ['prod-uuid-1'] });
+    });
+
     it('locks the quantity by sending it as units, min_units and max_units', async () => {
       const { provider, stub } = setup(() => ({
         json: { id: 'checkout-1', status: 'open', url: 'https://polar.sh/checkout/secret' },

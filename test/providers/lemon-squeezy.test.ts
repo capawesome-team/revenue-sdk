@@ -334,6 +334,18 @@ describe('lemonSqueezy', () => {
       expect('expires_at' in attributes).toBe(false);
     });
 
+    it('sends skip_trial in checkout_options only for a checkout without the trial', async () => {
+      const { provider, stub } = setup(() => ({
+        json: { data: { type: 'checkouts', id: 'c1', attributes: { url: 'https://x' } } },
+      }));
+      await provider.createCheckout({ items: [{ product: '1615641' }], trial: 'none' });
+      await provider.createCheckout({ items: [{ product: '1615641' }], trial: 'product' });
+      const skipped = JSON.parse(stub.requests[0]!.body!).data.attributes;
+      const kept = JSON.parse(stub.requests[1]!.body!).data.attributes;
+      expect(skipped.checkout_options).toEqual({ skip_trial: true });
+      expect('checkout_options' in kept).toBe(false);
+    });
+
     it('rejects multi-item checkouts and existing-customer attachment', async () => {
       const { provider } = setup(() => ({ json: {} }));
       await expectRevenueError(

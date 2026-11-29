@@ -58,6 +58,8 @@ paddle({ apiKey: process.env.PADDLE_SANDBOX_API_KEY!, server: 'sandbox' });
 - **No checkout expiry.** A transaction carries no expiry field, so `checkouts.create({ expiresAt })`
   throws `unsupported` and `Checkout.expiresAt` is always `undefined`.
 - **No pay-what-you-want.** `checkouts.create({ customAmount })` throws `unsupported`.
+- **`trial: 'none'` is not implemented for Paddle yet.** `checkouts.create({ trial: 'none' })`
+  throws `unsupported` (`checkoutTrial: false`).
 - **No cancellation reasons.** Passing `reason` or `comment` throws `unsupported`.
 - **`subscriptions.changeQuantity` is not implemented for Paddle yet.** It throws `unsupported`
   (`subscriptionQuantity: false`). To change the quantity, call `subscriptions.changePlan` with the

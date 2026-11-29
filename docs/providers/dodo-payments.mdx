@@ -63,6 +63,8 @@ dodoPayments({ apiKey: process.env.DODO_PAYMENTS_TEST_API_KEY!, server: 'test' }
   `customAmount` is one checkout-level amount, so `checkouts.create({ customAmount })` throws
   `unsupported`. Let the buyer name the amount on Dodo's own checkout page instead — see
   [Pay what you want](/docs/concepts/checkouts#pay-what-you-want).
+- **`trial: 'none'` is not implemented for Dodo Payments yet.** `checkouts.create({ trial: 'none' })`
+  throws `unsupported` (`checkoutTrial: false`).
 - **`checkouts.get` returns no URL.** The status endpoint omits it, so a `Checkout` read back has
   `url: ''`. Persist the URL from `checkouts.create`.
 

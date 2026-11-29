@@ -15,6 +15,7 @@ export type {
   CheckoutCompletedEvent,
   CheckoutItem,
   CheckoutStatus,
+  CheckoutTrial,
   CreateCheckoutParams,
   CreateCustomerParams,
   CreateCustomerPortalSessionParams,
