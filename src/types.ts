@@ -109,6 +109,9 @@ export interface Subscription {
   intervalCount?: number;
   currentPeriodStart?: Date;
   currentPeriodEnd?: Date;
+  /** The meter period that usage is invoiced on, when the product has a meter cycle. Only Polar reports it. */
+  currentMeterPeriodStart?: Date;
+  currentMeterPeriodEnd?: Date;
   trialEndsAt?: Date;
   /** When a paused — or pause-scheduled — subscription resumes automatically; absent for an indefinite pause. */
   resumesAt?: Date;

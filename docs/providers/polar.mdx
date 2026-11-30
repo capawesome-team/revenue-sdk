@@ -194,6 +194,9 @@ See [Orders](/docs/concepts/orders) for the model. Polar specifics:
   [Usage-based billing](/docs/concepts/usage-based-billing).
 - **Meters are returned inline on the subscription.** Polar is the only provider that populates
   `Subscription.meters` with the current period's consumed units, credited units, and accrued amount.
+  When the product has a meter cycle, `currentMeterPeriodStart` and `currentMeterPeriodEnd` give the
+  period that usage is invoiced on, for example every month on a yearly plan. Both are absent
+  without a meter cycle and during a trial.
 
 For an end-to-end walkthrough — token setup, products, checkout, subscriptions, portal, and webhooks —
 see [How to Use the Polar API from TypeScript](/blog/polar-api-typescript).

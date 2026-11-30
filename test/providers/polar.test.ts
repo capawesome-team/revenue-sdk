@@ -437,6 +437,25 @@ describe('polar', () => {
       expect(fixedPrice.quantity).toBeUndefined();
     });
 
+    it('maps the meter period and leaves it absent when it is null', async () => {
+      const withMeterCycle = setup(() => ({
+        json: {
+          ...SUBSCRIPTION,
+          current_meter_period_start: '2026-08-01T00:00:00Z',
+          current_meter_period_end: '2026-08-02T00:00:00Z',
+        },
+      }));
+      const subscription = await withMeterCycle.provider.getSubscription({ id: 'sub-uuid-1' });
+      expect(subscription.currentMeterPeriodStart).toEqual(new Date('2026-08-01T00:00:00Z'));
+      expect(subscription.currentMeterPeriodEnd).toEqual(new Date('2026-08-02T00:00:00Z'));
+      const withoutMeterCycle = setup(() => ({
+        json: { ...SUBSCRIPTION, current_meter_period_start: null, current_meter_period_end: null },
+      }));
+      const noMeterCycle = await withoutMeterCycle.provider.getSubscription({ id: 'sub-uuid-1' });
+      expect(noMeterCycle.currentMeterPeriodStart).toBeUndefined();
+      expect(noMeterCycle.currentMeterPeriodEnd).toBeUndefined();
+    });
+
     it('leaves meters absent when the payload has none', async () => {
       const { provider } = setup(() => ({ json: SUBSCRIPTION }));
       const subscription = await provider.getSubscription({ id: 'sub-uuid-1' });

@@ -104,6 +104,8 @@ coverage grid, with the exact event string behind every cell, is in
 | -------------------- | ---------------------- | ----------------------------- | ----------------------------------- | ------------------------------------- | ----------------------------------------- |
 | `currentPeriodStart` | `current_period_start` | —                             | item `current_period_start`         | `current_billing_period.starts_at`    | `previous_billing_date`                   |
 | `currentPeriodEnd`   | `current_period_end`   | `renews_at`                   | item `current_period_end`           | `current_billing_period.ends_at`      | `next_billing_date`                       |
+| `currentMeterPeriodStart` | `current_meter_period_start` | —                  | —                                   | —                                     | —                                         |
+| `currentMeterPeriodEnd`   | `current_meter_period_end`   | —                  | —                                   | —                                     | —                                         |
 | `trialEndsAt`        | `trial_end`            | `trial_ends_at`               | `trial_end`                         | item `trial_dates.ends_at`            | —                                         |
 | `resumesAt`          | `resumes_at`           | `pause.resumes_at`            | `pause_collection.resumes_at`       | `scheduled_change.resume_at` while scheduled, else the `resume` change's `effective_at` | —                    |
 | `startedAt`          | `started_at`           | `created_at`                  | `start_date`                        | `started_at`                          | `created_at`                              |

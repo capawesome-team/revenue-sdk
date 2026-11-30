@@ -234,7 +234,9 @@ usage happens — is the only behavior that is the same everywhere.
 
 ## Reading usage back: `Subscription.meters`
 
-`Subscription` carries an optional `meters` array with the current period's usage per meter:
+`Subscription` carries an optional `meters` array with the current period's usage per meter. When the
+product has a meter cycle, this period runs from `currentMeterPeriodStart` to `currentMeterPeriodEnd`.
+Otherwise it is the billing period.
 
 ```ts
 const subscription = await client.subscriptions.get({ id: 'SUBSCRIPTION_ID' });

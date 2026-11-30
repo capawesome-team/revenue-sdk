@@ -159,6 +159,8 @@ export interface PolarSubscription {
   recurring_interval_count?: number | null;
   current_period_start?: string | null;
   current_period_end?: string | null;
+  current_meter_period_start?: string | null;
+  current_meter_period_end?: string | null;
   trial_end?: string | null;
   resumes_at?: string | null;
   started_at?: string | null;
@@ -342,6 +344,8 @@ export function toSubscription(subscription: PolarSubscription): Subscription {
     intervalCount: subscription.recurring_interval_count ?? undefined,
     currentPeriodStart: toDate(subscription.current_period_start),
     currentPeriodEnd: toDate(subscription.current_period_end),
+    currentMeterPeriodStart: toDate(subscription.current_meter_period_start),
+    currentMeterPeriodEnd: toDate(subscription.current_meter_period_end),
     trialEndsAt: toDate(subscription.trial_end),
     resumesAt: toDate(subscription.resumes_at),
     startedAt: toDate(subscription.started_at),

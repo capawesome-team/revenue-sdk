@@ -263,6 +263,8 @@ Support per provider is in the
     intervalCount: { type: 'number', required: false, description: 'Intervals per billing cycle.' },
     currentPeriodStart: { type: 'Date', required: false, description: 'Start of the current billing period. On Stripe this lives on the subscription item; the SDK reads the first one.' },
     currentPeriodEnd: { type: 'Date', required: false, description: 'End of the current billing period / next renewal.' },
+    currentMeterPeriodStart: { type: 'Date', required: false, description: 'Start of the meter period that usage is invoiced on, when the product has a meter cycle. Only Polar reports it.' },
+    currentMeterPeriodEnd: { type: 'Date', required: false, description: 'End of the meter period, when the product has a meter cycle. Only Polar reports it.' },
     trialEndsAt: { type: 'Date', required: false, description: 'When the trial ends.' },
     resumesAt: { type: 'Date', required: false, description: 'When a paused — or pause-scheduled — subscription resumes automatically; absent for an indefinite pause.' },
     startedAt: { type: 'Date', required: false, description: 'When the subscription began.' },
