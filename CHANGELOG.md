@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.5.1](https://github.com/capawesome-team/revenue-sdk/compare/v0.5.0...v0.5.1) (2026-11-30)
+
+
+### Features
+
+* **polar:** add the meter period to subscriptions ([#24](https://github.com/capawesome-team/revenue-sdk/issues/24)) ([6cb335c](https://github.com/capawesome-team/revenue-sdk/commit/6cb335c6b80300798256abd1c05a9d22541c9c2c))
+
 ## [0.5.0](https://github.com/capawesome-team/revenue-sdk/compare/v0.4.0...v0.5.0) (2026-11-29)
 
 
