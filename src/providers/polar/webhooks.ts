@@ -15,9 +15,11 @@ import {
 import { toDate } from '../shared.ts';
 import {
   toCheckout,
+  toCustomer,
   toOrder,
   toSubscription,
   type PolarCheckout,
+  type PolarCustomer,
   type PolarOrder,
   type PolarSubscription,
 } from './common.ts';
@@ -160,6 +162,12 @@ export async function parseWebhookEvent(input: WebhookInput): Promise<WebhookEve
       }
       return { ...base, type: 'unknown', checkout };
     }
+    case 'customer.updated':
+      return {
+        ...base,
+        type: 'customer.updated',
+        customer: toCustomer(envelope.data as PolarCustomer),
+      };
     // Polar has no license webhook — license keys are delivered as a benefit grant, so this
     // mapping reads the payload rather than the event string: `benefit.type` is a per-benefit
     // const in Polar's schema, and every other benefit type (Discord, downloadables, meter

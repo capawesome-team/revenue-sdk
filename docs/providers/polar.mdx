@@ -104,7 +104,7 @@ See [Handle webhooks](/docs/guides/webhook-handler) for the full handler.
 Events worth subscribing to: `subscription.created`, `subscription.updated`, `subscription.active`,
 `subscription.canceled`, `subscription.uncanceled`, `subscription.past_due`, `subscription.paused`,
 `subscription.resumed`, `subscription.revoked`, `subscription.cycled`, `order.paid`,
-`checkout.updated`, and — if you sell license keys — `benefit_grant.created`.
+`checkout.updated`, `customer.updated`, and — if you sell license keys — `benefit_grant.created`.
 
 :::warning
 **Polar's naming is inverted, and its updates fan out.** `subscription.canceled` fires when a

@@ -21,6 +21,7 @@ export type {
   CreateCustomerPortalSessionParams,
   Customer,
   CustomerPortalSession,
+  CustomerUpdatedEvent,
   EndSubscriptionTrialParams,
   GetCheckoutParams,
   GetCustomerParams,

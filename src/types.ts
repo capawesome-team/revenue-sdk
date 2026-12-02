@@ -203,6 +203,7 @@ export type ProrationBehavior = 'invoice_now' | 'none' | 'prorate';
 
 export type WebhookEventType =
   | 'checkout.completed'
+  | 'customer.updated'
   | 'license.issued'
   | 'order.paid'
   | 'subscription.canceled'
@@ -238,6 +239,11 @@ export interface WebhookEventBase {
 export interface CheckoutCompletedEvent extends WebhookEventBase {
   type: 'checkout.completed';
   checkout: Checkout;
+}
+
+export interface CustomerUpdatedEvent extends WebhookEventBase {
+  type: 'customer.updated';
+  customer: Customer;
 }
 
 export interface LicenseIssuedEvent extends WebhookEventBase {
@@ -285,6 +291,7 @@ export interface UnknownEvent extends WebhookEventBase {
 
 export type WebhookEvent =
   | CheckoutCompletedEvent
+  | CustomerUpdatedEvent
   | LicenseIssuedEvent
   | OrderPaidEvent
   | SubscriptionCanceledEvent
