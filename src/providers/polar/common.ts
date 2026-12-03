@@ -131,7 +131,8 @@ export interface PolarCheckout {
 
 export interface PolarCustomer {
   id: string;
-  email: string;
+  /** Polar lets a team customer exist without an email. */
+  email?: string | null;
   name?: string | null;
   created_at?: string | null;
   metadata?: Record<string, unknown> | null;
@@ -287,7 +288,7 @@ export function toCheckout(checkout: PolarCheckout): Checkout {
 export function toCustomer(customer: PolarCustomer): Customer {
   return {
     id: customer.id,
-    email: customer.email,
+    email: customer.email ?? '',
     name: customer.name ?? undefined,
     metadata: toMetadata(customer.metadata),
     createdAt: toDate(customer.created_at),

@@ -333,6 +333,14 @@ describe('polar', () => {
       expect(customer).toMatchObject({ id: 'cus-uuid-1', email: 'user@example.com', name: 'User' });
     });
 
+    it('maps a customer without an email to an empty string', async () => {
+      const { provider } = setup(() => ({
+        json: { id: 'cus-uuid-2', type: 'team', email: null, name: 'Example Team' },
+      }));
+      const customer = await provider.getCustomer({ id: 'cus-uuid-2' });
+      expect(customer.email).toBe('');
+    });
+
     it('lists customers filtered by email', async () => {
       const { provider, stub } = setup(() => ({ json: emptyPage() }));
       await provider.listCustomers({ email: 'user@example.com' });
