@@ -1,5 +1,21 @@
 # Changelog
 
+## [0.6.0](https://github.com/capawesome-team/revenue-sdk/compare/v0.5.1...v0.6.0) (2026-12-03)
+
+
+### ⚠ BREAKING CHANGES
+
+* **polar:** A Polar `customer.updated` webhook is now parsed as the event `customer.updated` and no longer as `unknown`. A handler that matches it by `providerType` on an `unknown` event must match the new type. A `switch` over `WebhookEvent` with a `never` check does not compile until it handles the new member.
+
+### Features
+
+* **polar:** map the customer.updated webhook event ([#26](https://github.com/capawesome-team/revenue-sdk/issues/26)) ([f1c94d4](https://github.com/capawesome-team/revenue-sdk/commit/f1c94d43c0e549ba701103442c1c22760810df43))
+
+
+### Bug Fixes
+
+* **polar:** return an empty email for a customer without one ([#28](https://github.com/capawesome-team/revenue-sdk/issues/28)) ([4f5657c](https://github.com/capawesome-team/revenue-sdk/commit/4f5657cfaffbc0d5e805aaaacc531711aad0c1ef))
+
 ## [0.5.1](https://github.com/capawesome-team/revenue-sdk/compare/v0.5.0...v0.5.1) (2026-11-30)
 
 
