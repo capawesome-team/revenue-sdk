@@ -79,6 +79,7 @@ type WebhookEventType =
   | 'order.paid'
   | 'checkout.completed'
   | 'license.issued'
+  | 'customer.updated'
   | 'unknown';
 ```
 
@@ -103,7 +104,7 @@ Every member carries the same base fields:
   }}
 />
 
-and adds the payload its own type is defined by — `subscription`, `order`, `checkout`, or
+and adds the payload its own type is defined by — `subscription`, `order`, `checkout`, `customer`, or
 `licenseKeyId` + `licenseKey`. Which model lands on which event is tabulated in
 [Webhook events](/docs/reference/webhook-events#which-model-each-event-carries).
 
@@ -124,6 +125,7 @@ the shared fields.
 - **`license.issued`** — a license key was issued to a customer. `licenseKeyId` is always set,
   `licenseKey` only where the provider sends the key itself — see
   [License keys](/docs/concepts/license-keys#getting-notified).
+- **`customer.updated`**: the details of a customer changed. The event carries the updated `Customer`.
 - **`unknown`** — everything else. Never an error.
 
 :::warning
@@ -145,6 +147,8 @@ name.
   the same money as the `order_created` that already fired and stays `unknown`.
 - **`license.issued` exists on Polar, Lemon Squeezy and Dodo Payments only**, and only for issuance;
   revocation and updates are not normalized.
+- **`customer.updated` is mapped for Polar only.** On the other providers a customer update comes
+  back as `unknown`.
 
 The complete per-provider event matrix is in
 [Webhook events](/docs/reference/webhook-events#the-matrix).

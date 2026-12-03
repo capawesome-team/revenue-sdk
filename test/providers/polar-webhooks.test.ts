@@ -285,6 +285,44 @@ describe('polar parseWebhookEvent', () => {
     expect(event.createdAt).toEqual(new Date(OCCURRED_AT));
   });
 
+  it('maps customer.updated', async () => {
+    const parsed = await parseWebhookEvent({
+      headers: EVENT_HEADERS,
+      body: JSON.stringify({
+        type: 'customer.updated',
+        timestamp: OCCURRED_AT,
+        data: {
+          id: 'cus-uuid-1',
+          type: 'individual',
+          created_at: '2026-08-01T00:00:00Z',
+          modified_at: '2026-08-06T12:00:00Z',
+          metadata: { tier: 'gold' },
+          external_id: null,
+          email: 'jane@example.com',
+          email_verified: true,
+          name: 'Jane Doe',
+          billing_name: null,
+          billing_address: null,
+          tax_id: null,
+          organization_id: 'org-uuid-1',
+          deleted_at: null,
+          avatar_url: null,
+        },
+      }),
+    });
+    const event = expectEvent(parsed, 'customer.updated');
+    expect(event.providerType).toBe('customer.updated');
+    expect(event.customer).toMatchObject({
+      id: 'cus-uuid-1',
+      email: 'jane@example.com',
+      name: 'Jane Doe',
+      metadata: { tier: 'gold' },
+      createdAt: new Date('2026-08-01T00:00:00Z'),
+    });
+    expect(event.idempotencyKey).toBe('polar:msg_1');
+    expect(event.createdAt).toEqual(new Date(OCCURRED_AT));
+  });
+
   it('maps a license-keys benefit_grant.created to license.issued without the key', async () => {
     const parsed = await parseWebhookEvent({
       headers: EVENT_HEADERS,

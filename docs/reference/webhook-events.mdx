@@ -18,6 +18,7 @@ type WebhookEventType =
   | 'order.paid'
   | 'checkout.completed'
   | 'license.issued'
+  | 'customer.updated'
   | 'unknown';
 ```
 
@@ -142,6 +143,16 @@ Issuance is the only normalized license event. Revocation and updates are not ma
 providers disagree too much to normalize; [License keys](/docs/concepts/license-keys#getting-notified)
 explains why and what to do instead.
 
+### `customer.updated`
+
+| Provider          | Provider event     |
+| ----------------- | ------------------ |
+| **Polar**         | `customer.updated` |
+| **Lemon Squeezy** | Not mapped         |
+| **Stripe**        | Not mapped         |
+| **Paddle**        | Not mapped         |
+| **Dodo Payments** | Not mapped         |
+
 ## Subscription changes
 
 `type` is the coarse classification that stays honest on all five providers. `subscriptionChange` is the
@@ -191,6 +202,7 @@ narrow on `event.type` and the payload below is a required field — no optional
 | `order.paid`             | `order` — with `status`, `createdAt`, and `refundStatus` |
 | `checkout.completed`     | `checkout`       |
 | `license.issued`         | `licenseKeyId` always; `licenseKey` on Lemon Squeezy and Dodo Payments, never on Polar |
+| `customer.updated`       | `customer`       |
 | `unknown`                | `checkout` for a not-yet-complete Polar/Stripe checkout event; otherwise nothing but `raw` |
 
 Independent of the type, every event carries `type`, `providerType`, `raw` and `idempotencyKey`, plus
