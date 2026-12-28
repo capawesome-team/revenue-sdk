@@ -31,3 +31,13 @@ paths:
 Pause support (`pause` / `pauseBehaviors`): Polar `true` / `['period_end']` (`resumes_at` must fall after the current period end; resume is immediate — new billing period + charge); LS `true` / `['immediately']` (`mode` fixed to `void`); Stripe `true` / `['immediately']` (`pause_collection`, period-end would need Subscription Schedules); Paddle `true` / `['immediately', 'period_end']` (`on_resume` not exposed); Dodo `false` / `[]`. The client throws `unsupported` when `pause` is false or an explicitly passed `behavior` is not in `pauseBehaviors`; omitting `behavior` uses the provider default.
 
 `WebhookEvent.subscriptionChange` is the EDGE for these levels (`cancel_scheduled | past_due | paused | resumed | uncanceled`), derived ONLY from the provider's event string — **never from payload state**, which stays set for the rest of the period and would re-fire on every later event. Sibling field, not extra `WebhookEventType` members: coverage is uneven (`paused` 3/5, `uncanceled` 2/5), so a fine-grained union would imply a uniformity that does not exist. No `subscription.revoked` — that is what `subscription.canceled` already means here; Polar's naming is inverted (its `canceled` is the schedule, its `revoked` the end).
+
+# Proration behaviors
+
+`prorate`, `invoice_now` and `none` switch at once and differ in the bill only. `next_period` defers the change ITSELF to the end of the current period, and the new price is billed from there. It is a value of its own because no provider's version of it matches `none` ("switch now, bill nothing extra").
+
+- Polar: `proration_behavior: 'next_period'`, for a plan and for `units`. Pending on `raw.pending_update`, undone with `PATCH { pending_update: null }`. OpenAPI version 2026-10, not verified live.
+- Dodo: `POST /change-plan` with `effective_at: 'next_billing_date'`. `proration_billing_mode` stays required there → `full_immediately`, the mode Dodo's own customer portal uses for a scheduled change. Pending on `raw.scheduled_change`; a second change while one is pending is a 409 (→ `conflict`). Not verified live.
+- Stripe: would need Subscription Schedules. Paddle: an `items` update applies at once, and `*_next_billing_period` only defers the BILL. LS: no equivalent on the subscription PATCH. All three → `unsupported`.
+
+The returned `Subscription` keeps the OLD plan and quantity while a change is pending. There is no normalized field for the pending change; it stays on `raw`.

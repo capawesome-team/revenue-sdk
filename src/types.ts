@@ -199,7 +199,12 @@ export type CancellationReason =
 
 export type PauseBehavior = 'immediately' | 'period_end';
 
-export type ProrationBehavior = 'invoice_now' | 'none' | 'prorate';
+/**
+ * What a plan or quantity change does to the money. `next_period` also defers the change itself: the
+ * subscription keeps its plan and quantity until the current period ends, and the new price is billed
+ * from the next one.
+ */
+export type ProrationBehavior = 'invoice_now' | 'next_period' | 'none' | 'prorate';
 
 export type WebhookEventType =
   | 'checkout.completed'

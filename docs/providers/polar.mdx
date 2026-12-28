@@ -66,7 +66,7 @@ polar({
   `Checkout.expiresAt` is still populated when you read a checkout back.
 - **Pause is period-end only.** `subscriptions.pause({ behavior: 'immediately' })` throws
   `unsupported`, and a `resumesAt` must fall **after** the current period end.
-- **No `none` proration.** `next_period` defers the plan change itself and `reset` restarts the billing
+- **No `none` proration.** `next_period` defers the change itself and Polar's `reset` restarts the billing
   anchor — neither means "switch now, bill nothing extra", so the SDK refuses rather than pick a
   lookalike.
 - **One quantity per checkout.** Polar offers the items of a checkout as alternatives, not as a cart, so
@@ -174,12 +174,12 @@ See [Orders](/docs/concepts/orders) for the model. Polar specifics:
 - **`Price.checkoutRef` is the product ID**, not a price ID — Polar checkouts take `products: string[]`.
 - **Resume takes effect immediately.** `subscriptions.resume` starts a new billing period and charges
   the customer — it is not a "continue where we left off" operation.
-- **A quantity change takes effect immediately.** How `subscriptions.changeQuantity` bills it depends
-  on `prorationBehavior`. With `invoice_now` a raise is charged at once, and a declined card fails the
-  call with `RevenueError { code: 'payment_required' }` and leaves the quantity unchanged. With
-  `prorate` the difference goes on the next invoice. Without a value Polar uses the default of the
-  organization. A decrease is credited the same way. Once a cancellation is scheduled, the change
-  fails with `forbidden`.
+- **A quantity change takes effect immediately**, except with `next_period`. How
+  `subscriptions.changeQuantity` bills it depends on `prorationBehavior`. With `invoice_now` a raise is
+  charged at once, and a declined card fails the call with `RevenueError { code: 'payment_required' }`
+  and leaves the quantity unchanged. With `prorate` the difference goes on the next invoice. Without a
+  value Polar uses the default of the organization. A decrease is credited the same way. Once a
+  cancellation is scheduled, the change fails with `forbidden`.
 - **A customer email must be unique within the organization.** `customers.create`, and an email change
   through `customers.update`, fails with `RevenueError { code: 'validation' }` when the address is
   already taken.

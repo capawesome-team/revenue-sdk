@@ -29,14 +29,14 @@ and throws `unsupported` rather than silently dropping an option — see
 | `pause`                       | `boolean`                | `true`                       | `true`                               | `true`                               | `true`                               | `false`                   |
 | `pauseBehaviors`              | `PauseBehavior[]`        | `period_end`                 | `immediately`                        | `immediately`                        | `immediately`, `period_end`          | `[]`                      |
 | `portalReturnUrl`             | `boolean`                | `true`                       | `false`                              | `true`                               | `false`                              | `true`                    |
-| `prorationBehaviors`          | `ProrationBehavior[]`    | `invoice_now`, `prorate`     | `invoice_now`, `prorate`, `none`     | `invoice_now`, `none`, `prorate`     | `invoice_now`, `none`, `prorate`     | `invoice_now`, `none`     |
+| `prorationBehaviors`          | `ProrationBehavior[]`    | `invoice_now`, `next_period`, `prorate` | `invoice_now`, `prorate`, `none`     | `invoice_now`, `none`, `prorate`     | `invoice_now`, `none`, `prorate`     | `invoice_now`, `next_period`, `none` |
 | `revoke`                      | `boolean`                | `true`                       | `false`                              | `true`                               | `true`                               | `true`                    |
 | `subscriptionQuantity`        | `boolean`                | `true`                       | `false`                              | `false`                              | `false`                              | `false`                   |
 | `uncancel`                    | `boolean`                | `true`                       | `true`                               | `true`                               | `true`                               | `true`                    |
 | `usageBatchReporting`         | `boolean`                | `true`                       | `false`                              | `false`                              | `false`                              | `true`                    |
 | `usageReporting`              | `boolean`                | `true`                       | `false`                              | `true`                               | `false`                              | `true`                    |
 
-The in-memory provider from `revenue-sdk/testing` reports **every capability `true`**, all three
+The in-memory provider from `revenue-sdk/testing` reports **every capability `true`**, all four
 proration behaviors and both pause behaviors, and accepts a `Partial<RevenueCapabilities>` override —
 see [Testing provider](/docs/providers/testing).
 
@@ -119,7 +119,7 @@ see [Testing provider](/docs/providers/testing).
         'Whether customerPortal.createSession accepts returnUrl. Passing it without support throws unsupported.',
     },
     prorationBehaviors: {
-      type: "('prorate' | 'invoice_now' | 'none')[]",
+      type: "('prorate' | 'invoice_now' | 'none' | 'next_period')[]",
       description:
         'Behaviors subscriptions.changePlan and subscriptions.changeQuantity accept. Any other value throws unsupported before the request.',
     },

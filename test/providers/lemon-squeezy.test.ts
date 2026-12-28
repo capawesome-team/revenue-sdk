@@ -559,6 +559,20 @@ describe('lemonSqueezy', () => {
       expect('trial_ends_at' in attributes).toBe(false);
     });
 
+    it('rejects the next_period proration behavior instead of applying the change now', async () => {
+      const { provider, stub } = setup(() => ({ json: { data: {} } }));
+      expect(provider.capabilities.prorationBehaviors).not.toContain('next_period');
+      await expectRevenueError(
+        provider.changeSubscriptionPlan({
+          id: '1',
+          product: '2',
+          prorationBehavior: 'next_period',
+        }),
+        'unsupported',
+      );
+      expect(stub.requests.every((request) => request.method === 'GET')).toBe(true);
+    });
+
     it('changes plans by resolving the variant product and mapping proration', async () => {
       const { provider, stub } = setup(
         routes({

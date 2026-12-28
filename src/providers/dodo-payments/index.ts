@@ -52,8 +52,8 @@ const CAPABILITIES: RevenueCapabilities = {
   pause: false,
   pauseBehaviors: [],
   portalReturnUrl: true,
-  // `prorated_immediately` and `do_not_bill`; there is no defer-to-next-invoice mode.
-  prorationBehaviors: ['invoice_now', 'none'],
+  // There is no mode that switches now and defers the difference to the next invoice (`prorate`).
+  prorationBehaviors: ['invoice_now', 'next_period', 'none'],
   revoke: true,
   subscriptionQuantity: false,
   uncancel: true,
@@ -73,6 +73,10 @@ function toProrationBillingMode(behavior: ProrationBehavior | undefined): string
     case undefined:
     case 'invoice_now':
       return 'prorated_immediately';
+    // The field is required on a scheduled change too. Dodo names this mode for it: the new plan is
+    // billed in full from the next billing date, so nothing is prorated.
+    case 'next_period':
+      return 'full_immediately';
     case 'none':
       return 'do_not_bill';
     default:
@@ -253,6 +257,8 @@ export function dodoPayments(options: DodoPaymentsProviderOptions): RevenueProvi
           product_id: params.product,
           quantity: params.quantity ?? 1,
           proration_billing_mode: toProrationBillingMode(params.prorationBehavior),
+          effective_at:
+            params.prorationBehavior === 'next_period' ? 'next_billing_date' : undefined,
         },
         signal: params.signal,
       });

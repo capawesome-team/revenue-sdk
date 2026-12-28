@@ -104,7 +104,11 @@ describe('polar', () => {
     expect(provider.capabilities.checkoutExpiresAt).toBe(false);
     expect(provider.capabilities.checkoutCustomAmount).toBe(true);
     expect(provider.capabilities.customerMetadata).toBe(true);
-    expect(provider.capabilities.prorationBehaviors).toEqual(['invoice_now', 'prorate']);
+    expect(provider.capabilities.prorationBehaviors).toEqual([
+      'invoice_now',
+      'next_period',
+      'prorate',
+    ]);
     expect(provider.capabilities.pause).toBe(true);
     expect(provider.capabilities.pauseBehaviors).toEqual(['period_end']);
     expect(provider.capabilities.subscriptionQuantity).toBe(true);
@@ -569,6 +573,30 @@ describe('polar', () => {
         'unsupported',
       );
       expect(stub.requests).toHaveLength(0);
+    });
+
+    it('defers a plan or quantity change to the next period and returns the current plan', async () => {
+      const pending = {
+        ...SUBSCRIPTION,
+        pending_update: { product_id: 'prod-uuid-2', applies_at: '2026-09-01T00:00:00Z' },
+      };
+      const { provider, stub } = setup(() => ({ json: pending }));
+      const subscription = await provider.changeSubscriptionPlan({
+        id: 'sub-uuid-1',
+        product: 'prod-uuid-2',
+        prorationBehavior: 'next_period',
+      });
+      await provider.changeSubscriptionQuantity({
+        id: 'sub-uuid-1',
+        quantity: 2,
+        prorationBehavior: 'next_period',
+      });
+      expect(stub.requests.map((request) => JSON.parse(request.body!))).toEqual([
+        { product_id: 'prod-uuid-2', proration_behavior: 'next_period' },
+        { units: 2, proration_behavior: 'next_period' },
+      ]);
+      expect(subscription.productId).toBe('prod-uuid-1');
+      expect(subscription.raw).toEqual(pending);
     });
 
     it('rejects the none proration behavior', async () => {

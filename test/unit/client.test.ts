@@ -25,7 +25,7 @@ const ALL_CAPABILITIES: RevenueCapabilities = {
   pause: true,
   pauseBehaviors: ['immediately', 'period_end'],
   portalReturnUrl: true,
-  prorationBehaviors: ['invoice_now', 'none', 'prorate'],
+  prorationBehaviors: ['invoice_now', 'next_period', 'none', 'prorate'],
   revoke: true,
   subscriptionQuantity: true,
   uncancel: true,

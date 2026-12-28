@@ -100,6 +100,17 @@ describe('createInMemoryProvider', () => {
     expect(provider.state.subscriptions[0]!.status).toBe('canceled');
   });
 
+  it('keeps the plan and the quantity when a change waits for the next period', async () => {
+    const provider = createInMemoryProvider({
+      subscriptions: [{ id: 'sub-1', productId: 'product-1', quantity: 1 }],
+    });
+    const prorationBehavior = 'next_period';
+    expect(provider.capabilities.prorationBehaviors).toContain(prorationBehavior);
+    await provider.changeSubscriptionPlan({ id: 'sub-1', product: 'product-9', prorationBehavior });
+    await provider.changeSubscriptionQuantity({ id: 'sub-1', quantity: 3, prorationBehavior });
+    expect(provider.state.subscriptions[0]).toMatchObject({ productId: 'product-1', quantity: 1 });
+  });
+
   it('pauses immediately or at period end and resumes', async () => {
     const provider = createInMemoryProvider({ subscriptions: [{ id: 'sub-1' }] });
     const resumesAt = new Date('2026-10-01T00:00:00Z');

@@ -49,9 +49,9 @@ const CAPABILITIES: RevenueCapabilities = {
   pause: true,
   pauseBehaviors: ['period_end'],
   portalReturnUrl: true,
-  // Polar's `next_period` defers the plan change itself and `reset` restarts the billing
-  // anchor — neither matches the unified `none` ("switch now, bill nothing extra").
-  prorationBehaviors: ['invoice_now', 'prorate'],
+  // Polar's `next_period` defers the change itself and `reset` restarts the billing anchor, so
+  // neither can stand in for the unified `none` ("switch now, bill nothing extra").
+  prorationBehaviors: ['invoice_now', 'next_period', 'prorate'],
   revoke: true,
   subscriptionQuantity: true,
   uncancel: true,
@@ -106,6 +106,8 @@ function toProrationBehavior(behavior: ProrationBehavior | undefined): string | 
       return undefined;
     case 'invoice_now':
       return 'invoice';
+    case 'next_period':
+      return 'next_period';
     case 'prorate':
       return 'prorate';
     default:

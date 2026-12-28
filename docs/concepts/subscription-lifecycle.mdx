@@ -211,17 +211,20 @@ throws `unsupported` — its cancel always runs to the end of the period.
 
 ## Proration behaviors
 
-`prorationBehavior` controls what happens to the money when a plan or a quantity changes mid-period:
+`prorationBehavior` controls what happens to the money when a plan or a quantity changes mid-period, and
+with `next_period` also when the change takes effect:
 
 | Behavior      | Meaning                                                              |
 | ------------- | -------------------------------------------------------------------- |
 | `prorate`     | Credit the unused time and defer the difference to the next invoice. |
 | `invoice_now` | Credit the unused time and invoice the difference immediately.       |
 | `none`        | Switch now, bill nothing extra.                                      |
+| `next_period` | Switch at the end of the period and bill the new price from then. |
 
 The client checks the value against `capabilities.prorationBehaviors` **before** the request and throws
-`unsupported` otherwise. Not every provider offers all three — Polar has no `none`, Dodo Payments no
-`prorate` — so read the capability rather than hard-coding a behavior:
+`unsupported` otherwise. Not every provider offers all four — Polar has no `none`, Dodo Payments no
+`prorate`, and only those two have `next_period` — so read the capability rather than hard-coding a
+behavior:
 
 ```ts
 if (client.capabilities.prorationBehaviors.includes('none')) {
@@ -232,6 +235,11 @@ if (client.capabilities.prorationBehaviors.includes('none')) {
 Support per provider is in the
 [capability matrix](/docs/reference/capability-matrix#matrix).
 
+`next_period` fits a downgrade: the customer keeps what they paid for until the period ends. Until then
+the subscription still has its old plan, also in the `Subscription` the call returns, so keep granting
+access from `productId` as usual. The scheduled change is on `raw`, as `pending_update` on Polar and
+`scheduled_change` on Dodo Payments. To cancel it, call the provider directly.
+
 <Accordion>
   <AccordionItem title="How each behavior maps onto the provider's own wire value">
 
@@ -239,6 +247,7 @@ Support per provider is in the
 | ------------- | ---------------- | --------------------- | ------------------- | ------------------------------ | ------------------------ |
 | `prorate`     | `prorate`        | provider default      | `create_prorations` | `prorated_next_billing_period` | **unsupported**          |
 | `invoice_now` | `invoice`        | `invoice_immediately` | `always_invoice`    | `prorated_immediately`         | `prorated_immediately`   |
+| `next_period` | `next_period`    | **unsupported**       | **unsupported**     | **unsupported**                | `full_immediately` with `effective_at: next_billing_date` |
 | `none`        | **unsupported**  | `disable_prorations`  | `none`              | `do_not_bill`                  | `do_not_bill`            |
 | *omitted*     | provider default | provider default      | provider default    | behaves as `prorate`           | behaves as `invoice_now` |
 

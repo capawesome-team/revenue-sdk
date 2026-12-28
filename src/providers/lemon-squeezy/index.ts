@@ -417,6 +417,9 @@ export function lemonSqueezy(options: LemonSqueezyProviderOptions): RevenueProvi
       if (params.quantity !== undefined && params.quantity !== 1) {
         throw unsupported('lemon-squeezy', 'quantities on plan changes');
       }
+      if (params.prorationBehavior === 'next_period') {
+        throw unsupported('lemon-squeezy', 'the next_period proration behavior');
+      }
       // The PATCH requires both the variant and its parent product ID.
       const { data: variant } = await http.json<LsSingleResponse<LsVariantAttributes>>(
         `/v1/variants/${params.product}`,
