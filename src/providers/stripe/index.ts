@@ -147,17 +147,24 @@ export function stripe(options: StripeProviderOptions): RevenueProvider {
   }
 
   async function getPrice(priceId: string, signal: AbortSignal | undefined) {
-    const { data } = await http.json<StripePrice>(`/v1/prices/${priceId}`, { signal });
+    const { data } = await http.json<StripePrice>(`/v1/prices/${encodeURIComponent(priceId)}`, {
+      signal,
+    });
     return data;
   }
 
   async function fetchInvoice(id: string, signal: AbortSignal | undefined) {
-    const { data } = await http.json<StripeInvoice>(`/v1/invoices/${id}`, { signal });
+    const { data } = await http.json<StripeInvoice>(`/v1/invoices/${encodeURIComponent(id)}`, {
+      signal,
+    });
     return data;
   }
 
   async function fetchSubscription(id: string, signal: AbortSignal | undefined) {
-    const { data } = await http.json<StripeSubscription>(`/v1/subscriptions/${id}`, { signal });
+    const { data } = await http.json<StripeSubscription>(
+      `/v1/subscriptions/${encodeURIComponent(id)}`,
+      { signal },
+    );
     return data;
   }
 
@@ -166,11 +173,14 @@ export function stripe(options: StripeProviderOptions): RevenueProvider {
     body: Record<string, unknown>,
     signal: AbortSignal | undefined,
   ) {
-    const { data } = await http.json<StripeSubscription>(`/v1/subscriptions/${id}`, {
-      method: 'POST',
-      form: encodeForm(body),
-      signal,
-    });
+    const { data } = await http.json<StripeSubscription>(
+      `/v1/subscriptions/${encodeURIComponent(id)}`,
+      {
+        method: 'POST',
+        form: encodeForm(body),
+        signal,
+      },
+    );
     return toSubscription(data);
   }
 
@@ -191,9 +201,12 @@ export function stripe(options: StripeProviderOptions): RevenueProvider {
     },
 
     async getProduct(params) {
-      const { data } = await http.json<StripeProduct>(`/v1/products/${params.id}`, {
-        signal: params.signal,
-      });
+      const { data } = await http.json<StripeProduct>(
+        `/v1/products/${encodeURIComponent(params.id)}`,
+        {
+          signal: params.signal,
+        },
+      );
       return toProduct(data, await listPricesOf(params.id, params.signal));
     },
 
@@ -242,16 +255,19 @@ export function stripe(options: StripeProviderOptions): RevenueProvider {
 
     async getCheckout(params) {
       const { data } = await http.json<StripeCheckoutSession>(
-        `/v1/checkout/sessions/${params.id}`,
+        `/v1/checkout/sessions/${encodeURIComponent(params.id)}`,
         { signal: params.signal },
       );
       return toCheckout(data);
     },
 
     async getCustomer(params) {
-      const { data } = await http.json<StripeCustomer>(`/v1/customers/${params.id}`, {
-        signal: params.signal,
-      });
+      const { data } = await http.json<StripeCustomer>(
+        `/v1/customers/${encodeURIComponent(params.id)}`,
+        {
+          signal: params.signal,
+        },
+      );
       return toCustomer(data);
     },
 
@@ -280,15 +296,18 @@ export function stripe(options: StripeProviderOptions): RevenueProvider {
     async updateCustomer(params) {
       // Stripe updates with POST rather than PATCH, and merges `metadata` key by key instead of
       // replacing it: an omitted key keeps its stored value.
-      const { data } = await http.json<StripeCustomer>(`/v1/customers/${params.id}`, {
-        method: 'POST',
-        form: encodeForm({
-          email: params.email,
-          name: params.name,
-          metadata: params.metadata,
-        }),
-        signal: params.signal,
-      });
+      const { data } = await http.json<StripeCustomer>(
+        `/v1/customers/${encodeURIComponent(params.id)}`,
+        {
+          method: 'POST',
+          form: encodeForm({
+            email: params.email,
+            name: params.name,
+            metadata: params.metadata,
+          }),
+          signal: params.signal,
+        },
+      );
       return toCustomer(data);
     },
 
@@ -383,7 +402,7 @@ export function stripe(options: StripeProviderOptions): RevenueProvider {
       if (current.status === 'paused') {
         // A trial that ended without a payment method — only the dedicated endpoint resumes it.
         const { data } = await http.json<StripeSubscription>(
-          `/v1/subscriptions/${params.id}/resume`,
+          `/v1/subscriptions/${encodeURIComponent(params.id)}/resume`,
           {
             method: 'POST',
             form: encodeForm({ billing_cycle_anchor: 'now' }),
@@ -396,10 +415,13 @@ export function stripe(options: StripeProviderOptions): RevenueProvider {
     },
 
     async revokeSubscription(params) {
-      const { data } = await http.json<StripeSubscription>(`/v1/subscriptions/${params.id}`, {
-        method: 'DELETE',
-        signal: params.signal,
-      });
+      const { data } = await http.json<StripeSubscription>(
+        `/v1/subscriptions/${encodeURIComponent(params.id)}`,
+        {
+          method: 'DELETE',
+          signal: params.signal,
+        },
+      );
       return toSubscription(data);
     },
 

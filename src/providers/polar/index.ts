@@ -138,11 +138,14 @@ export function polar(options: PolarProviderOptions): RevenueProvider {
     body: Record<string, unknown>,
     signal: AbortSignal | undefined,
   ) {
-    const { data } = await http.json<PolarSubscription>(`/v1/subscriptions/${id}`, {
-      method: 'PATCH',
-      body,
-      signal,
-    });
+    const { data } = await http.json<PolarSubscription>(
+      `/v1/subscriptions/${encodeURIComponent(id)}`,
+      {
+        method: 'PATCH',
+        body,
+        signal,
+      },
+    );
     return toSubscription(data);
   }
 
@@ -163,9 +166,12 @@ export function polar(options: PolarProviderOptions): RevenueProvider {
     },
 
     async getProduct(params) {
-      const { data } = await http.json<PolarProduct>(`/v1/products/${params.id}`, {
-        signal: params.signal,
-      });
+      const { data } = await http.json<PolarProduct>(
+        `/v1/products/${encodeURIComponent(params.id)}`,
+        {
+          signal: params.signal,
+        },
+      );
       return toProduct(data);
     },
 
@@ -193,16 +199,22 @@ export function polar(options: PolarProviderOptions): RevenueProvider {
     },
 
     async getCheckout(params) {
-      const { data } = await http.json<PolarCheckout>(`/v1/checkouts/${params.id}`, {
-        signal: params.signal,
-      });
+      const { data } = await http.json<PolarCheckout>(
+        `/v1/checkouts/${encodeURIComponent(params.id)}`,
+        {
+          signal: params.signal,
+        },
+      );
       return toCheckout(data);
     },
 
     async getCustomer(params) {
-      const { data } = await http.json<PolarCustomer>(`/v1/customers/${params.id}`, {
-        signal: params.signal,
-      });
+      const { data } = await http.json<PolarCustomer>(
+        `/v1/customers/${encodeURIComponent(params.id)}`,
+        {
+          signal: params.signal,
+        },
+      );
       return toCustomer(data);
     },
 
@@ -230,18 +242,24 @@ export function polar(options: PolarProviderOptions): RevenueProvider {
     },
 
     async updateCustomer(params) {
-      const { data } = await http.json<PolarCustomer>(`/v1/customers/${params.id}`, {
-        method: 'PATCH',
-        body: { email: params.email, name: params.name, metadata: params.metadata },
-        signal: params.signal,
-      });
+      const { data } = await http.json<PolarCustomer>(
+        `/v1/customers/${encodeURIComponent(params.id)}`,
+        {
+          method: 'PATCH',
+          body: { email: params.email, name: params.name, metadata: params.metadata },
+          signal: params.signal,
+        },
+      );
       return toCustomer(data);
     },
 
     async getSubscription(params) {
-      const { data } = await http.json<PolarSubscription>(`/v1/subscriptions/${params.id}`, {
-        signal: params.signal,
-      });
+      const { data } = await http.json<PolarSubscription>(
+        `/v1/subscriptions/${encodeURIComponent(params.id)}`,
+        {
+          signal: params.signal,
+        },
+      );
       return toSubscription(data);
     },
 
@@ -319,10 +337,13 @@ export function polar(options: PolarProviderOptions): RevenueProvider {
     },
 
     async revokeSubscription(params) {
-      const { data } = await http.json<PolarSubscription>(`/v1/subscriptions/${params.id}`, {
-        method: 'DELETE',
-        signal: params.signal,
-      });
+      const { data } = await http.json<PolarSubscription>(
+        `/v1/subscriptions/${encodeURIComponent(params.id)}`,
+        {
+          method: 'DELETE',
+          signal: params.signal,
+        },
+      );
       return toSubscription(data);
     },
 
@@ -375,7 +396,7 @@ export function polar(options: PolarProviderOptions): RevenueProvider {
     },
 
     async getOrder(params) {
-      const { data } = await http.json<PolarOrder>(`/v1/orders/${params.id}`, {
+      const { data } = await http.json<PolarOrder>(`/v1/orders/${encodeURIComponent(params.id)}`, {
         signal: params.signal,
       });
       return toOrder(data);
@@ -385,9 +406,12 @@ export function polar(options: PolarProviderOptions): RevenueProvider {
       // Polar presigns the URL for 600 seconds, so it can only be read on demand. It 404s until
       // the invoice exists; generating one (`POST /v1/orders/{id}/invoice`) is an asynchronous
       // 202 job that this method cannot wait on, so the `not_found` is surfaced as-is.
-      const { data } = await http.json<PolarOrderInvoice>(`/v1/orders/${params.id}/invoice`, {
-        signal: params.signal,
-      });
+      const { data } = await http.json<PolarOrderInvoice>(
+        `/v1/orders/${encodeURIComponent(params.id)}/invoice`,
+        {
+          signal: params.signal,
+        },
+      );
       return data.url;
     },
 
@@ -404,22 +428,28 @@ export function polar(options: PolarProviderOptions): RevenueProvider {
     },
 
     async getLicenseKey(params) {
-      const { data } = await http.json<PolarLicenseKey>(`/v1/license-keys/${params.id}`, {
-        signal: params.signal,
-      });
+      const { data } = await http.json<PolarLicenseKey>(
+        `/v1/license-keys/${encodeURIComponent(params.id)}`,
+        {
+          signal: params.signal,
+        },
+      );
       return toLicenseKey(data);
     },
 
     async updateLicenseKey(params) {
-      const { data } = await http.json<PolarLicenseKey>(`/v1/license-keys/${params.id}`, {
-        method: 'PATCH',
-        body: {
-          status: toLicenseKeyUpdateStatus(params.disabled),
-          limit_activations: params.activationLimit,
-          expires_at: toLicenseKeyExpiresAt(params.expiresAt),
+      const { data } = await http.json<PolarLicenseKey>(
+        `/v1/license-keys/${encodeURIComponent(params.id)}`,
+        {
+          method: 'PATCH',
+          body: {
+            status: toLicenseKeyUpdateStatus(params.disabled),
+            limit_activations: params.activationLimit,
+            expires_at: toLicenseKeyExpiresAt(params.expiresAt),
+          },
+          signal: params.signal,
         },
-        signal: params.signal,
-      });
+      );
       return toLicenseKey(data);
     },
   };
