@@ -224,6 +224,48 @@ describe('paddle', () => {
       expect(JSON.parse(stub.requests[2]!.body!).customer_id).toBe('ctm_new');
     });
 
+    it('looks the discount code up and sends its ID', async () => {
+      const { provider, stub } = setup((request) =>
+        new URL(request.url).pathname === '/discounts'
+          ? { json: { data: [{ id: 'dsc_1', code: 'LAUNCH20' }] } }
+          : { json: { data: { id: 'txn_1', status: 'ready', checkout: null } } },
+      );
+      // Paddle's codes ignore case.
+      await provider.createCheckout({ items: [{ product: 'pri_1' }], discountCode: 'launch20' });
+      expect(provider.capabilities.checkoutCancelUrl).toBe(false);
+      expect(provider.capabilities.checkoutDiscountCode).toBe(true);
+      expect(stub.requests[0]!.method).toBe('GET');
+      expect(stub.requests[0]!.url).toBe('https://api.paddle.com/discounts?code=launch20');
+      expect(JSON.parse(stub.requests[1]!.body!)).toEqual({
+        items: [{ price_id: 'pri_1', quantity: 1 }],
+        discount_id: 'dsc_1',
+      });
+    });
+
+    it.each([
+      ['is unknown', 'NOPE', []],
+      // Upstream `code` is a comma-separated list, so this one would match two discounts.
+      [
+        'names several discounts',
+        'A,B',
+        [
+          { id: 'dsc_1', code: 'A' },
+          { id: 'dsc_2', code: 'B' },
+        ],
+      ],
+    ])('creates nothing when the discount code %s', async (_reason, discountCode, discounts) => {
+      const { provider, stub } = setup(() => ({ json: { data: discounts } }));
+      await expectRevenueError(
+        provider.createCheckout({
+          items: [{ product: 'pri_1' }],
+          customerEmail: 'user@example.com',
+          discountCode,
+        }),
+        'validation',
+      );
+      expect(stub.requests).toHaveLength(1);
+    });
+
     it('rejects successUrl', async () => {
       const { provider } = setup(() => ({ json: { data: {} } }));
       await expectRevenueError(

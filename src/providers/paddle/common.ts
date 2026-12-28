@@ -76,6 +76,11 @@ export interface PaddleTransaction {
   } | null;
 }
 
+export interface PaddleDiscount {
+  id: string;
+  code?: string | null;
+}
+
 export interface PaddleCustomer {
   id: string;
   email: string;

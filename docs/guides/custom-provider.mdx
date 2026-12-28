@@ -70,7 +70,9 @@ import type { Page, Product, RevenueCapabilities, RevenueProvider } from 'revenu
 // Honest to the point of pessimism: everything unimplemented is false.
 const CAPABILITIES: RevenueCapabilities = {
   cancellationReason: false,
+  checkoutCancelUrl: false,
   checkoutCustomAmount: false,
+  checkoutDiscountCode: false,
   checkoutExpiresAt: false,
   checkoutStatus: true,
   checkoutSuccessUrl: true,

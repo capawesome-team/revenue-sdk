@@ -35,7 +35,10 @@ const MAX_PAGE_SIZE = 100;
 
 const CAPABILITIES: RevenueCapabilities = {
   cancellationReason: false,
+  // Lemon Squeezy has no back or cancel link on a checkout.
+  checkoutCancelUrl: false,
   checkoutCustomAmount: true,
+  checkoutDiscountCode: true,
   checkoutExpiresAt: true,
   checkoutStatus: false,
   checkoutSuccessUrl: true,
@@ -265,6 +268,9 @@ export function lemonSqueezy(options: LemonSqueezyProviderOptions): RevenueProvi
       const checkoutData: Record<string, unknown> = {};
       if (params.customerEmail !== undefined) {
         checkoutData.email = params.customerEmail;
+      }
+      if (params.discountCode !== undefined) {
+        checkoutData.discount_code = params.discountCode;
       }
       if (params.metadata !== undefined) {
         checkoutData.custom = params.metadata;

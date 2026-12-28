@@ -11,7 +11,9 @@ import type {
 
 const ALL_CAPABILITIES: RevenueCapabilities = {
   cancellationReason: true,
+  checkoutCancelUrl: true,
   checkoutCustomAmount: true,
+  checkoutDiscountCode: true,
   checkoutExpiresAt: true,
   checkoutStatus: true,
   checkoutSuccessUrl: true,
@@ -553,6 +555,35 @@ describe('createClient', () => {
       });
       await client.checkouts.create({ items: [{ product: 'p1' }] });
       expect(createCheckout).toHaveBeenCalledOnce();
+    });
+
+    it.each([
+      ['cancelUrl', 'checkoutCancelUrl', { cancelUrl: 'https://x/pricing' }],
+      ['discountCode', 'checkoutDiscountCode', { discountCode: 'LAUNCH20' }],
+    ])('gates the checkout param %s on %s', async (_param, capability, params) => {
+      const createCheckout = vi.fn().mockResolvedValue({ id: 'c1', url: 'https://x', raw: {} });
+      const items = [{ product: 'p1' }];
+      const unsupported = createClient({
+        provider: fakeProvider({ createCheckout }, { [capability]: false }),
+      });
+      await expectRevenueError(unsupported.checkouts.create({ items, ...params }), 'unsupported');
+      expect(createCheckout).not.toHaveBeenCalled();
+      await unsupported.checkouts.create({ items });
+      expect(createCheckout).toHaveBeenCalledOnce();
+
+      const supported = createClient({ provider: fakeProvider({ createCheckout }) });
+      await supported.checkouts.create({ items, ...params });
+      expect(createCheckout).toHaveBeenLastCalledWith({ items, ...params });
+    });
+
+    it('rejects an empty discount code', async () => {
+      const createCheckout = vi.fn();
+      const client = createClient({ provider: fakeProvider({ createCheckout }) });
+      await expectRevenueError(
+        client.checkouts.create({ items: [{ product: 'p1' }], discountCode: ' ' }),
+        'validation',
+      );
+      expect(createCheckout).not.toHaveBeenCalled();
     });
 
     it('rejects a checkout without the trial when unsupported but still creates one with it', async () => {

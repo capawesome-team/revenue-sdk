@@ -21,6 +21,7 @@ import {
   type StripeList,
   type StripePrice,
   type StripeProduct,
+  type StripePromotionCode,
   type StripeSubscription,
 } from './common.ts';
 import { encodeForm } from './form-encoder.ts';
@@ -34,10 +35,12 @@ const PRICES_PER_PRODUCT_LIMIT = 100;
 
 const CAPABILITIES: RevenueCapabilities = {
   cancellationReason: true,
+  checkoutCancelUrl: true,
   // `custom_unit_amount` is pay-what-you-want configuration on the Price and the buyer types the
   // amount on the hosted page; `line_items[].price_data` mints a new inline price rather than
   // re-pricing an existing one, so a session takes no amount for the price it was given.
   checkoutCustomAmount: false,
+  checkoutDiscountCode: true,
   checkoutExpiresAt: true,
   checkoutStatus: true,
   checkoutSuccessUrl: true,
@@ -151,6 +154,32 @@ export function stripe(options: StripeProviderOptions): RevenueProvider {
     return data;
   }
 
+  /**
+   * A checkout session takes the ID of a promotion code, not the code itself. The same code can be
+   * active several times, each one restricted to a different customer, so a code restricted to
+   * someone else is never picked: it would be rejected, or name the wrong discount.
+   */
+  async function findPromotionCodeId(
+    code: string,
+    customerId: string | undefined,
+    signal: AbortSignal | undefined,
+  ): Promise<string> {
+    const { data } = await http.json<StripeList<StripePromotionCode>>('/v1/promotion_codes', {
+      query: { code, active: true, limit: MAX_PAGE_LIMIT },
+      signal,
+    });
+    const match =
+      data.data.find((entry) => customerId !== undefined && entry.customer === customerId) ??
+      data.data.find((entry) => !entry.customer && !entry.customer_account);
+    if (match === undefined) {
+      throw new RevenueError('Stripe has no active promotion code for the given discountCode', {
+        code: 'validation',
+        provider: 'stripe',
+      });
+    }
+    return match.id;
+  }
+
   async function fetchInvoice(id: string, signal: AbortSignal | undefined) {
     const { data } = await http.json<StripeInvoice>(`/v1/invoices/${id}`, { signal });
     return data;
@@ -209,6 +238,10 @@ export function stripe(options: StripeProviderOptions): RevenueProvider {
       // carts in payment mode anyway.
       const firstPrice = await getPrice(firstItem.product, params.signal);
       const mode = firstPrice.recurring ? 'subscription' : 'payment';
+      const promotionCodeId =
+        params.discountCode === undefined
+          ? undefined
+          : await findPromotionCodeId(params.discountCode, params.customerId, params.signal);
       const { data } = await http.json<StripeCheckoutSession>('/v1/checkout/sessions', {
         method: 'POST',
         form: encodeForm({
@@ -218,6 +251,9 @@ export function stripe(options: StripeProviderOptions): RevenueProvider {
             quantity: item.quantity ?? 1,
           })),
           success_url: params.successUrl,
+          cancel_url: params.cancelUrl,
+          discounts:
+            promotionCodeId === undefined ? undefined : [{ promotion_code: promotionCodeId }],
           expires_at: params.expiresAt,
           customer: params.customerId,
           customer_email: params.customerId === undefined ? params.customerEmail : undefined,
