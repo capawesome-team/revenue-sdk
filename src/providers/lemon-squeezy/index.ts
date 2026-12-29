@@ -35,7 +35,10 @@ const MAX_PAGE_SIZE = 100;
 
 const CAPABILITIES: RevenueCapabilities = {
   cancellationReason: false,
+  // Lemon Squeezy has no back or cancel link on a checkout.
+  checkoutCancelUrl: false,
   checkoutCustomAmount: true,
+  checkoutDiscountCode: true,
   checkoutExpiresAt: true,
   checkoutStatus: false,
   checkoutSuccessUrl: true,
@@ -126,7 +129,7 @@ export function lemonSqueezy(options: LemonSqueezyProviderOptions): RevenueProvi
   async function getStoreCurrency(signal: AbortSignal | undefined): Promise<string> {
     if (storeCurrency === undefined) {
       const { data } = await http.json<LsSingleResponse<{ currency?: string | null }>>(
-        `/v1/stores/${storeId}`,
+        `/v1/stores/${encodeURIComponent(storeId)}`,
         { signal },
       );
       storeCurrency = (data.data.attributes.currency ?? 'USD').toLowerCase();
@@ -141,7 +144,7 @@ export function lemonSqueezy(options: LemonSqueezyProviderOptions): RevenueProvi
     // The variant's CURRENT price lives on its price-model relationship; `/v1/prices` is an
     // append-only history and must not be used here.
     const { data } = await http.json<LsSingleResponse<LsPriceAttributes>>(
-      `/v1/variants/${variant.id}/price-model`,
+      `/v1/variants/${encodeURIComponent(variant.id)}/price-model`,
       { signal },
     );
     return toProduct(variant, data.data, await getStoreCurrency(signal));
@@ -170,7 +173,7 @@ export function lemonSqueezy(options: LemonSqueezyProviderOptions): RevenueProvi
 
   async function fetchSubscription(id: string, signal: AbortSignal | undefined) {
     const { data } = await http.json<LsSingleResponse<LsSubscriptionAttributes>>(
-      `/v1/subscriptions/${id}`,
+      `/v1/subscriptions/${encodeURIComponent(id)}`,
       { signal },
     );
     return data.data;
@@ -182,7 +185,7 @@ export function lemonSqueezy(options: LemonSqueezyProviderOptions): RevenueProvi
     signal: AbortSignal | undefined,
   ) {
     const { data } = await http.json<LsSingleResponse<LsSubscriptionAttributes>>(
-      `/v1/subscriptions/${id}`,
+      `/v1/subscriptions/${encodeURIComponent(id)}`,
       {
         method: 'PATCH',
         body: { data: { type: 'subscriptions', id, attributes } },
@@ -200,9 +203,12 @@ export function lemonSqueezy(options: LemonSqueezyProviderOptions): RevenueProvi
    */
   async function findOrder(id: string, signal: AbortSignal | undefined): Promise<LsOrderLookup> {
     try {
-      const { data } = await http.json<LsSingleResponse<LsOrderAttributes>>(`/v1/orders/${id}`, {
-        signal,
-      });
+      const { data } = await http.json<LsSingleResponse<LsOrderAttributes>>(
+        `/v1/orders/${encodeURIComponent(id)}`,
+        {
+          signal,
+        },
+      );
       return { source: 'orders', resource: data.data };
     } catch (error) {
       if (!(error instanceof RevenueError) || error.code !== 'not_found') {
@@ -210,7 +216,7 @@ export function lemonSqueezy(options: LemonSqueezyProviderOptions): RevenueProvi
       }
       try {
         const { data } = await http.json<LsSingleResponse<LsSubscriptionInvoiceAttributes>>(
-          `/v1/subscription-invoices/${id}`,
+          `/v1/subscription-invoices/${encodeURIComponent(id)}`,
           { signal },
         );
         return { source: 'invoices', resource: data.data };
@@ -245,7 +251,7 @@ export function lemonSqueezy(options: LemonSqueezyProviderOptions): RevenueProvi
 
     async getProduct(params) {
       const { data } = await http.json<LsSingleResponse<LsVariantAttributes>>(
-        `/v1/variants/${params.id}`,
+        `/v1/variants/${encodeURIComponent(params.id)}`,
         { signal: params.signal },
       );
       return toProductWithPrice(data.data, params.signal);
@@ -265,6 +271,9 @@ export function lemonSqueezy(options: LemonSqueezyProviderOptions): RevenueProvi
       const checkoutData: Record<string, unknown> = {};
       if (params.customerEmail !== undefined) {
         checkoutData.email = params.customerEmail;
+      }
+      if (params.discountCode !== undefined) {
+        checkoutData.discount_code = params.discountCode;
       }
       if (params.metadata !== undefined) {
         checkoutData.custom = params.metadata;
@@ -304,7 +313,7 @@ export function lemonSqueezy(options: LemonSqueezyProviderOptions): RevenueProvi
 
     async getCheckout(params) {
       const { data } = await http.json<LsSingleResponse<LsCheckoutAttributes>>(
-        `/v1/checkouts/${params.id}`,
+        `/v1/checkouts/${encodeURIComponent(params.id)}`,
         { signal: params.signal },
       );
       return toCheckout(data.data);
@@ -312,7 +321,7 @@ export function lemonSqueezy(options: LemonSqueezyProviderOptions): RevenueProvi
 
     async getCustomer(params) {
       const { data } = await http.json<LsSingleResponse<LsCustomerAttributes>>(
-        `/v1/customers/${params.id}`,
+        `/v1/customers/${encodeURIComponent(params.id)}`,
         { signal: params.signal },
       );
       return toCustomer(data.data);
@@ -349,7 +358,7 @@ export function lemonSqueezy(options: LemonSqueezyProviderOptions): RevenueProvi
 
     async updateCustomer(params) {
       const { data } = await http.json<LsSingleResponse<LsCustomerAttributes>>(
-        `/v1/customers/${params.id}`,
+        `/v1/customers/${encodeURIComponent(params.id)}`,
         {
           method: 'PATCH',
           body: {
@@ -392,7 +401,7 @@ export function lemonSqueezy(options: LemonSqueezyProviderOptions): RevenueProvi
         throw unsupported('lemon-squeezy', 'cancellation reasons');
       }
       const { data } = await http.json<LsSingleResponse<LsSubscriptionAttributes>>(
-        `/v1/subscriptions/${params.id}`,
+        `/v1/subscriptions/${encodeURIComponent(params.id)}`,
         { method: 'DELETE', signal: params.signal },
       );
       return toSubscription(data.data);
@@ -422,7 +431,7 @@ export function lemonSqueezy(options: LemonSqueezyProviderOptions): RevenueProvi
       }
       // The PATCH requires both the variant and its parent product ID.
       const { data: variant } = await http.json<LsSingleResponse<LsVariantAttributes>>(
-        `/v1/variants/${params.product}`,
+        `/v1/variants/${encodeURIComponent(params.product)}`,
         { signal: params.signal },
       );
       const attributes: Record<string, unknown> = {
@@ -491,7 +500,7 @@ export function lemonSqueezy(options: LemonSqueezyProviderOptions): RevenueProvi
       // The portal URL is pre-signed and valid for 24 hours — always fetched on demand.
       const { data } = await http.json<
         LsSingleResponse<LsCustomerAttributes & { urls?: { customer_portal?: string | null } }>
-      >(`/v1/customers/${params.customerId}`, { signal: params.signal });
+      >(`/v1/customers/${encodeURIComponent(params.customerId)}`, { signal: params.signal });
       const url = data.data.attributes.urls?.customer_portal;
       if (!url) {
         throw new RevenueError('This customer has no customer portal (no subscription yet)', {
@@ -602,7 +611,7 @@ export function lemonSqueezy(options: LemonSqueezyProviderOptions): RevenueProvi
 
     async getLicenseKey(params) {
       const { data } = await http.json<LsSingleResponse<LsLicenseKeyAttributes>>(
-        `/v1/license-keys/${params.id}`,
+        `/v1/license-keys/${encodeURIComponent(params.id)}`,
         { signal: params.signal },
       );
       return toLicenseKey(data.data);
@@ -620,7 +629,7 @@ export function lemonSqueezy(options: LemonSqueezyProviderOptions): RevenueProvi
         attributes.expires_at = params.expiresAt === null ? null : params.expiresAt.toISOString();
       }
       const { data } = await http.json<LsSingleResponse<LsLicenseKeyAttributes>>(
-        `/v1/license-keys/${params.id}`,
+        `/v1/license-keys/${encodeURIComponent(params.id)}`,
         {
           method: 'PATCH',
           body: { data: { type: 'license-keys', id: params.id, attributes } },

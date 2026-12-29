@@ -70,7 +70,9 @@ import type { Page, Product, RevenueCapabilities, RevenueProvider } from 'revenu
 // Honest to the point of pessimism: everything unimplemented is false.
 const CAPABILITIES: RevenueCapabilities = {
   cancellationReason: false,
+  checkoutCancelUrl: false,
   checkoutCustomAmount: false,
+  checkoutDiscountCode: false,
   checkoutExpiresAt: false,
   checkoutStatus: true,
   checkoutSuccessUrl: true,
@@ -159,7 +161,7 @@ export function internalBilling(options: InternalBillingOptions): RevenueProvide
     },
 
     async getProduct({ id, signal }) {
-      return toProduct(await request<WirePlan>(`/plans/${id}`, signal));
+      return toProduct(await request<WirePlan>(`/plans/${encodeURIComponent(id)}`, signal));
     },
 
     // …the reads and writes you actually support, each one a request plus a to<Model>() mapper.

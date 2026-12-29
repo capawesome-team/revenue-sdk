@@ -352,6 +352,15 @@ export function createClient(options: CreateClientOptions): RevenueClient {
         if (params.successUrl !== undefined && !provider.capabilities.checkoutSuccessUrl) {
           fail('unsupported', `${provider.name} does not support a checkout success URL`);
         }
+        if (params.cancelUrl !== undefined && !provider.capabilities.checkoutCancelUrl) {
+          fail('unsupported', `${provider.name} does not support a checkout cancel URL`);
+        }
+        if (params.discountCode !== undefined) {
+          if (!provider.capabilities.checkoutDiscountCode) {
+            fail('unsupported', `${provider.name} does not support a checkout discount code`);
+          }
+          requireNonEmpty(params.discountCode, 'discountCode');
+        }
         if (params.expiresAt !== undefined && !provider.capabilities.checkoutExpiresAt) {
           fail('unsupported', `${provider.name} does not support a checkout expiry`);
         }

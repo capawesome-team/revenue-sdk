@@ -169,6 +169,24 @@ describe('dodoPayments', () => {
       });
     });
 
+    it('sends the cancel URL and wraps the discount code in a list', async () => {
+      const { provider, stub } = setup(() => ({
+        json: { session_id: 'cks_1', checkout_url: 'https://x' },
+      }));
+      await provider.createCheckout({
+        items: [{ product: 'pdt_1' }],
+        cancelUrl: 'https://app.example.com/pricing',
+        discountCode: 'LAUNCH20',
+      });
+      expect(provider.capabilities.checkoutCancelUrl).toBe(true);
+      expect(provider.capabilities.checkoutDiscountCode).toBe(true);
+      expect(JSON.parse(stub.requests[0]!.body!)).toEqual({
+        product_cart: [{ product_id: 'pdt_1', quantity: 1 }],
+        cancel_url: 'https://app.example.com/pricing',
+        discount_codes: ['LAUNCH20'],
+      });
+    });
+
     it('attaches an existing customer by id', async () => {
       const { provider, stub } = setup(() => ({
         json: { session_id: 'cks_1', checkout_url: 'https://x' },

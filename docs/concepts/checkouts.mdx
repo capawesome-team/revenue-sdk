@@ -1,6 +1,6 @@
 ---
 title: Checkouts
-description: Create and read checkouts — the params, the capability gates on successUrl, expiresAt, customAmount and trial, metadata, and status semantics.
+description: Create and read checkouts — the params, the capability gates on successUrl, cancelUrl, discountCode, expiresAt, customAmount and trial, metadata, and status semantics.
 sidebar:
   label: Checkouts
 ---
@@ -29,10 +29,12 @@ redirect(checkout.url);
         'At least one { product, quantity? }. product is a Price.checkoutRef, never a Product.id.',
     },
     successUrl: { type: 'string', required: false, description: 'Where the customer lands after paying. Requires the checkoutSuccessUrl capability.' },
+    cancelUrl: { type: 'string', required: false, description: 'Where the customer goes when they leave the checkout without paying. Requires the checkoutCancelUrl capability.' },
     customerId: { type: 'string', required: false, description: 'Attach an existing provider customer.' },
     customerEmail: { type: 'string', required: false, description: 'Prefill the email for a new customer.' },
     metadata: { type: 'Record<string, string | number | boolean>', required: false, description: 'Copied onto the resulting order/subscription where the provider supports it.' },
     customAmount: { type: 'number', required: false, description: 'What to charge for a pay-what-you-want price, in minor units. Requires the checkoutCustomAmount capability.' },
+    discountCode: { type: 'string', required: false, description: 'The code of a discount to apply, not its ID. Requires the checkoutDiscountCode capability.' },
     expiresAt: { type: 'Date', required: false, description: 'When the checkout link stops working. Requires the checkoutExpiresAt capability.' },
     trial: { type: "'none' | 'product'", required: false, default: "'product'", description: "'none' skips the product's trial, so the customer is charged at once. Requires the checkoutTrial capability." },
     signal: { type: 'AbortSignal', required: false, description: 'Abort the request.' },
@@ -43,12 +45,13 @@ The client validates `items` before any request is made: an empty array, an empt
 `quantity` that isn't a positive integer throws `RevenueError` with code `validation`. Polar has its own
 rules for an item `quantity`, see [Polar](/docs/providers/polar#limitations).
 
-Four params are capability-gated and throw `unsupported` rather than being silently dropped —
-`successUrl` (`checkoutSuccessUrl`), `expiresAt` (`checkoutExpiresAt`), `customAmount`
-(`checkoutCustomAmount`) and `trial: 'none'` (`checkoutTrial`). A few finer limits are enforced by the
-adapters instead: Polar rejects items with different quantities, and Lemon Squeezy rejects a second
-item as well as `customerId` (pass `customerEmail`). Read the values off `client.capabilities`, or
-look them up in the [capability matrix](/docs/reference/capability-matrix#matrix):
+Six params are capability-gated and throw `unsupported` rather than being silently dropped —
+`successUrl` (`checkoutSuccessUrl`), `cancelUrl` (`checkoutCancelUrl`), `discountCode`
+(`checkoutDiscountCode`), `expiresAt` (`checkoutExpiresAt`), `customAmount` (`checkoutCustomAmount`)
+and `trial: 'none'` (`checkoutTrial`). A few finer limits are enforced by the adapters instead: Polar
+rejects items with different quantities, and Lemon Squeezy rejects a second item as well as
+`customerId` (pass `customerEmail`). Read the values off `client.capabilities`, or look them up in the
+[capability matrix](/docs/reference/capability-matrix#matrix):
 
 ```ts
 await client.checkouts.create({
@@ -81,6 +84,55 @@ host yourself that runs Paddle.js on an approved domain. That is why Paddle repo
     raw: { type: 'unknown', description: 'The untouched provider payload.' },
   }}
 />
+
+## Leaving the checkout
+
+`cancelUrl` is where the customer goes when they leave the checkout page without paying. Polar, Stripe
+and Dodo Payments show a back button that leads there, and show none when you leave `cancelUrl` out. It
+is gated by `checkoutCancelUrl`, which is `false` on Lemon Squeezy and Paddle:
+
+```ts
+await client.checkouts.create({
+  items: [{ product: price.checkoutRef }],
+  successUrl: 'https://example.com/thanks',
+  cancelUrl: client.capabilities.checkoutCancelUrl ? 'https://example.com/pricing' : undefined,
+});
+```
+
+A visit to `cancelUrl` is not a status. Rely on [webhooks](/docs/concepts/webhooks) or `checkouts.get` to
+learn whether the checkout was paid.
+
+## Discount codes
+
+`discountCode` applies a discount that already exists at the provider. Pass the **code** the customer
+would type, not the ID of the discount. It is gated by `checkoutDiscountCode`, which is `true` on every
+provider except Polar:
+
+```ts
+await client.checkouts.create({
+  items: [{ product: price.checkoutRef }],
+  discountCode: client.capabilities.checkoutDiscountCode ? 'LAUNCH20' : undefined,
+});
+```
+
+An empty code throws `validation`. Stripe and Paddle take the ID of a discount, so the SDK looks the
+code up first. When no active discount has the code, the call throws `validation` and creates no
+checkout. On Lemon Squeezy and Dodo Payments the code is sent as it is, and the provider decides what an
+unknown code does.
+
+<Accordion>
+  <AccordionItem title="How each provider receives the cancel URL and the discount code">
+
+| Provider          | `cancelUrl`     | `discountCode`                                                         |
+| ----------------- | --------------- | ---------------------------------------------------------------------- |
+| **Polar**         | `return_url`    | **unsupported**                                                        |
+| **Lemon Squeezy** | **unsupported** | `checkout_data.discount_code`                                          |
+| **Stripe**        | `cancel_url`    | `discounts[0][promotion_code]`, after a `GET /v1/promotion_codes` read |
+| **Paddle**        | **unsupported** | `discount_id`, after a `GET /discounts` read                           |
+| **Dodo Payments** | `cancel_url`    | `discount_codes`, a list of one                                        |
+
+  </AccordionItem>
+</Accordion>
 
 ## Checkout expiry
 

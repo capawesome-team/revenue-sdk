@@ -17,6 +17,13 @@ export interface StripeList<T> {
   has_more: boolean;
 }
 
+export interface StripePromotionCode {
+  id: string;
+  /** Set when only this customer can redeem the code. */
+  customer?: string | null;
+  customer_account?: string | null;
+}
+
 export interface StripeProduct {
   id: string;
   name: string;

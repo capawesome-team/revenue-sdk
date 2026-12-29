@@ -33,7 +33,9 @@ const MAX_PAGE_SIZE = 100;
 
 const CAPABILITIES: RevenueCapabilities = {
   cancellationReason: true,
+  checkoutCancelUrl: true,
   checkoutCustomAmount: false,
+  checkoutDiscountCode: true,
   // Dodo expires a checkout session 24 hours after creation (15 minutes with `confirm=true`) and
   // accepts no override.
   checkoutExpiresAt: false,
@@ -115,7 +117,7 @@ export function dodoPayments(options: DodoPaymentsProviderOptions): RevenueProvi
     body: Record<string, unknown>,
     signal: AbortSignal | undefined,
   ) {
-    const { data } = await http.json<DodoSubscription>(`/subscriptions/${id}`, {
+    const { data } = await http.json<DodoSubscription>(`/subscriptions/${encodeURIComponent(id)}`, {
       method: 'PATCH',
       body,
       signal,
@@ -140,7 +142,7 @@ export function dodoPayments(options: DodoPaymentsProviderOptions): RevenueProvi
     },
 
     async getProduct(params) {
-      const { data } = await http.json<DodoProduct>(`/products/${params.id}`, {
+      const { data } = await http.json<DodoProduct>(`/products/${encodeURIComponent(params.id)}`, {
         signal: params.signal,
       });
       return toProduct(data);
@@ -161,6 +163,8 @@ export function dodoPayments(options: DodoPaymentsProviderOptions): RevenueProvi
                 ? { email: params.customerEmail }
                 : undefined,
           return_url: params.successUrl,
+          cancel_url: params.cancelUrl,
+          discount_codes: params.discountCode !== undefined ? [params.discountCode] : undefined,
           metadata: params.metadata,
         },
         signal: params.signal,
@@ -169,16 +173,22 @@ export function dodoPayments(options: DodoPaymentsProviderOptions): RevenueProvi
     },
 
     async getCheckout(params) {
-      const { data } = await http.json<DodoCheckoutSessionStatus>(`/checkouts/${params.id}`, {
-        signal: params.signal,
-      });
+      const { data } = await http.json<DodoCheckoutSessionStatus>(
+        `/checkouts/${encodeURIComponent(params.id)}`,
+        {
+          signal: params.signal,
+        },
+      );
       return toCheckoutFromStatus(data);
     },
 
     async getCustomer(params) {
-      const { data } = await http.json<DodoCustomer>(`/customers/${params.id}`, {
-        signal: params.signal,
-      });
+      const { data } = await http.json<DodoCustomer>(
+        `/customers/${encodeURIComponent(params.id)}`,
+        {
+          signal: params.signal,
+        },
+      );
       return toCustomer(data);
     },
 
@@ -205,18 +215,24 @@ export function dodoPayments(options: DodoPaymentsProviderOptions): RevenueProvi
     },
 
     async updateCustomer(params) {
-      const { data } = await http.json<DodoCustomer>(`/customers/${params.id}`, {
-        method: 'PATCH',
-        body: { email: params.email, name: params.name, metadata: params.metadata },
-        signal: params.signal,
-      });
+      const { data } = await http.json<DodoCustomer>(
+        `/customers/${encodeURIComponent(params.id)}`,
+        {
+          method: 'PATCH',
+          body: { email: params.email, name: params.name, metadata: params.metadata },
+          signal: params.signal,
+        },
+      );
       return toCustomer(data);
     },
 
     async getSubscription(params) {
-      const { data } = await http.json<DodoSubscription>(`/subscriptions/${params.id}`, {
-        signal: params.signal,
-      });
+      const { data } = await http.json<DodoSubscription>(
+        `/subscriptions/${encodeURIComponent(params.id)}`,
+        {
+          signal: params.signal,
+        },
+      );
       return toSubscription(data);
     },
 
@@ -251,7 +267,7 @@ export function dodoPayments(options: DodoPaymentsProviderOptions): RevenueProvi
     async changeSubscriptionPlan(params) {
       // `POST /change-plan` returns 200 with an empty body — the subscription is re-fetched
       // to return the updated state.
-      await http.json<undefined>(`/subscriptions/${params.id}/change-plan`, {
+      await http.json<undefined>(`/subscriptions/${encodeURIComponent(params.id)}/change-plan`, {
         method: 'POST',
         body: {
           product_id: params.product,
@@ -262,9 +278,12 @@ export function dodoPayments(options: DodoPaymentsProviderOptions): RevenueProvi
         },
         signal: params.signal,
       });
-      const { data } = await http.json<DodoSubscription>(`/subscriptions/${params.id}`, {
-        signal: params.signal,
-      });
+      const { data } = await http.json<DodoSubscription>(
+        `/subscriptions/${encodeURIComponent(params.id)}`,
+        {
+          signal: params.signal,
+        },
+      );
       return toSubscription(data);
     },
 
@@ -291,7 +310,7 @@ export function dodoPayments(options: DodoPaymentsProviderOptions): RevenueProvi
     async createCustomerPortalSession(params) {
       // Parameters go in the query string on this POST.
       const { data } = await http.json<{ link: string }>(
-        `/customers/${params.customerId}/customer-portal/session`,
+        `/customers/${encodeURIComponent(params.customerId)}/customer-portal/session`,
         {
           method: 'POST',
           query: { return_url: params.returnUrl },
@@ -340,7 +359,7 @@ export function dodoPayments(options: DodoPaymentsProviderOptions): RevenueProvi
     },
 
     async getOrder(params) {
-      const { data } = await http.json<DodoPayment>(`/payments/${params.id}`, {
+      const { data } = await http.json<DodoPayment>(`/payments/${encodeURIComponent(params.id)}`, {
         signal: params.signal,
       });
       return toOrderFromPayment(data);
@@ -349,7 +368,7 @@ export function dodoPayments(options: DodoPaymentsProviderOptions): RevenueProvi
     async getOrderInvoiceUrl(params) {
       // `invoice_url` is a field on the payment itself; `GET /invoices/payments/{id}` returns
       // the PDF bytes rather than a URL.
-      const { data } = await http.json<DodoPayment>(`/payments/${params.id}`, {
+      const { data } = await http.json<DodoPayment>(`/payments/${encodeURIComponent(params.id)}`, {
         signal: params.signal,
       });
       if (!data.invoice_url) {
@@ -377,22 +396,28 @@ export function dodoPayments(options: DodoPaymentsProviderOptions): RevenueProvi
     },
 
     async getLicenseKey(params) {
-      const { data } = await http.json<DodoLicenseKey>(`/license_keys/${params.id}`, {
-        signal: params.signal,
-      });
+      const { data } = await http.json<DodoLicenseKey>(
+        `/license_keys/${encodeURIComponent(params.id)}`,
+        {
+          signal: params.signal,
+        },
+      );
       return toLicenseKey(data);
     },
 
     async updateLicenseKey(params) {
-      const { data } = await http.json<DodoLicenseKey>(`/license_keys/${params.id}`, {
-        method: 'PATCH',
-        body: {
-          activations_limit: params.activationLimit,
-          disabled: params.disabled,
-          expires_at: params.expiresAt === null ? null : params.expiresAt?.toISOString(),
+      const { data } = await http.json<DodoLicenseKey>(
+        `/license_keys/${encodeURIComponent(params.id)}`,
+        {
+          method: 'PATCH',
+          body: {
+            activations_limit: params.activationLimit,
+            disabled: params.disabled,
+            expires_at: params.expiresAt === null ? null : params.expiresAt?.toISOString(),
+          },
+          signal: params.signal,
         },
-        signal: params.signal,
-      });
+      );
       return toLicenseKey(data);
     },
   };

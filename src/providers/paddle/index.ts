@@ -16,6 +16,7 @@ import {
   toProduct,
   toSubscription,
   type PaddleCustomer,
+  type PaddleDiscount,
   type PaddleListResponse,
   type PaddleProduct,
   type PaddleResponse,
@@ -32,10 +33,13 @@ const MAX_TRANSACTION_PAGE_LIMIT = 30;
 
 const CAPABILITIES: RevenueCapabilities = {
   cancellationReason: false,
+  // The merchant's own Paddle.js page decides what closing the checkout does.
+  checkoutCancelUrl: false,
   // A transaction item is either a catalog `price_id` (which carries no amount field) or a
   // fully specified ad-hoc `price` object — mutually exclusive, and neither re-prices a catalog
   // price.
   checkoutCustomAmount: false,
+  checkoutDiscountCode: true,
   // Transactions carry no checkout expiry field.
   checkoutExpiresAt: false,
   checkoutStatus: true,
@@ -192,6 +196,23 @@ export function paddle(options: PaddleProviderOptions): RevenueProvider {
     return created.data.id;
   }
 
+  /** A transaction takes the ID of a discount, not its code. Archived discounts are not listed. */
+  async function findDiscountId(code: string, signal: AbortSignal | undefined): Promise<string> {
+    const { data } = await http.json<PaddleListResponse<PaddleDiscount>>('/discounts', {
+      query: { code },
+      signal,
+    });
+    // `code` is a comma-separated list upstream, so the match is confirmed. Codes ignore case.
+    const match = data.data.find((entry) => entry.code?.toLowerCase() === code.toLowerCase());
+    if (match === undefined) {
+      throw new RevenueError('Paddle has no active discount for the given discountCode', {
+        code: 'validation',
+        provider: 'paddle',
+      });
+    }
+    return match.id;
+  }
+
   async function postSubscription(
     path: string,
     body: Record<string, unknown> | undefined,
@@ -221,10 +242,13 @@ export function paddle(options: PaddleProviderOptions): RevenueProvider {
     },
 
     async getProduct(params) {
-      const { data } = await http.json<PaddleResponse<PaddleProduct>>(`/products/${params.id}`, {
-        query: { include: 'prices' },
-        signal: params.signal,
-      });
+      const { data } = await http.json<PaddleResponse<PaddleProduct>>(
+        `/products/${encodeURIComponent(params.id)}`,
+        {
+          query: { include: 'prices' },
+          signal: params.signal,
+        },
+      );
       return toProduct(data.data);
     },
 
@@ -232,6 +256,11 @@ export function paddle(options: PaddleProviderOptions): RevenueProvider {
       if (params.successUrl !== undefined) {
         throw unsupported('paddle', 'a checkout success URL; configure it in Paddle.js instead');
       }
+      // Resolved before the customer, so an unknown code never leaves a new customer behind.
+      const discountId =
+        params.discountCode === undefined
+          ? undefined
+          : await findDiscountId(params.discountCode, params.signal);
       let customerId = params.customerId;
       if (customerId === undefined && params.customerEmail !== undefined) {
         customerId = await findOrCreateCustomerByEmail(params.customerEmail, params.signal);
@@ -244,6 +273,7 @@ export function paddle(options: PaddleProviderOptions): RevenueProvider {
             quantity: item.quantity ?? 1,
           })),
           customer_id: customerId,
+          discount_id: discountId,
           custom_data: params.metadata,
         },
         signal: params.signal,
@@ -253,16 +283,19 @@ export function paddle(options: PaddleProviderOptions): RevenueProvider {
 
     async getCheckout(params) {
       const { data } = await http.json<PaddleResponse<PaddleTransaction>>(
-        `/transactions/${params.id}`,
+        `/transactions/${encodeURIComponent(params.id)}`,
         { signal: params.signal },
       );
       return toCheckout(data.data);
     },
 
     async getCustomer(params) {
-      const { data } = await http.json<PaddleResponse<PaddleCustomer>>(`/customers/${params.id}`, {
-        signal: params.signal,
-      });
+      const { data } = await http.json<PaddleResponse<PaddleCustomer>>(
+        `/customers/${encodeURIComponent(params.id)}`,
+        {
+          signal: params.signal,
+        },
+      );
       return toCustomer(data.data);
     },
 
@@ -292,17 +325,20 @@ export function paddle(options: PaddleProviderOptions): RevenueProvider {
       // `custom_data` is replaced as a whole, like Paddle's list fields. It is sent as given
       // rather than merged into the stored object: a GET-merge would make clearing a key
       // impossible and would silently resurrect entries the caller left out.
-      const { data } = await http.json<PaddleResponse<PaddleCustomer>>(`/customers/${params.id}`, {
-        method: 'PATCH',
-        body: { email: params.email, name: params.name, custom_data: params.metadata },
-        signal: params.signal,
-      });
+      const { data } = await http.json<PaddleResponse<PaddleCustomer>>(
+        `/customers/${encodeURIComponent(params.id)}`,
+        {
+          method: 'PATCH',
+          body: { email: params.email, name: params.name, custom_data: params.metadata },
+          signal: params.signal,
+        },
+      );
       return toCustomer(data.data);
     },
 
     async getSubscription(params) {
       const { data } = await http.json<PaddleResponse<PaddleSubscription>>(
-        `/subscriptions/${params.id}`,
+        `/subscriptions/${encodeURIComponent(params.id)}`,
         { signal: params.signal },
       );
       return toSubscription(data.data);
@@ -324,7 +360,7 @@ export function paddle(options: PaddleProviderOptions): RevenueProvider {
         throw unsupported('paddle', 'cancellation reasons');
       }
       return postSubscription(
-        `/subscriptions/${params.id}/cancel`,
+        `/subscriptions/${encodeURIComponent(params.id)}/cancel`,
         { effective_from: 'next_billing_period' },
         params.signal,
       );
@@ -332,7 +368,7 @@ export function paddle(options: PaddleProviderOptions): RevenueProvider {
 
     async uncancelSubscription(params) {
       const { data } = await http.json<PaddleResponse<PaddleSubscription>>(
-        `/subscriptions/${params.id}`,
+        `/subscriptions/${encodeURIComponent(params.id)}`,
         {
           method: 'PATCH',
           body: { scheduled_change: null },
@@ -346,7 +382,7 @@ export function paddle(options: PaddleProviderOptions): RevenueProvider {
       // `items` is a full replacement; the unified model targets single-product
       // subscriptions, so the new price replaces all existing items.
       const { data } = await http.json<PaddleResponse<PaddleSubscription>>(
-        `/subscriptions/${params.id}`,
+        `/subscriptions/${encodeURIComponent(params.id)}`,
         {
           method: 'PATCH',
           body: {
@@ -365,12 +401,16 @@ export function paddle(options: PaddleProviderOptions): RevenueProvider {
 
     async endSubscriptionTrial(params) {
       // Activates a trialing subscription: bills immediately and starts the billing cycle.
-      return postSubscription(`/subscriptions/${params.id}/activate`, undefined, params.signal);
+      return postSubscription(
+        `/subscriptions/${encodeURIComponent(params.id)}/activate`,
+        undefined,
+        params.signal,
+      );
     },
 
     async pauseSubscription(params) {
       return postSubscription(
-        `/subscriptions/${params.id}/pause`,
+        `/subscriptions/${encodeURIComponent(params.id)}/pause`,
         {
           effective_from: toPauseEffectiveFrom(params.behavior),
           resume_at: params.resumesAt?.toISOString(),
@@ -382,7 +422,7 @@ export function paddle(options: PaddleProviderOptions): RevenueProvider {
     async resumeSubscription(params) {
       // `effective_from` is required by Paddle; the unified resume is always immediate.
       return postSubscription(
-        `/subscriptions/${params.id}/resume`,
+        `/subscriptions/${encodeURIComponent(params.id)}/resume`,
         { effective_from: 'immediately' },
         params.signal,
       );
@@ -390,7 +430,7 @@ export function paddle(options: PaddleProviderOptions): RevenueProvider {
 
     async revokeSubscription(params) {
       return postSubscription(
-        `/subscriptions/${params.id}/cancel`,
+        `/subscriptions/${encodeURIComponent(params.id)}/cancel`,
         { effective_from: 'immediately' },
         params.signal,
       );
@@ -402,7 +442,7 @@ export function paddle(options: PaddleProviderOptions): RevenueProvider {
       }
       const { data } = await http.json<
         PaddleResponse<{ urls?: { general?: { overview?: string } } }>
-      >(`/customers/${params.customerId}/portal-sessions`, {
+      >(`/customers/${encodeURIComponent(params.customerId)}/portal-sessions`, {
         method: 'POST',
         body: {},
         signal: params.signal,
@@ -444,7 +484,7 @@ export function paddle(options: PaddleProviderOptions): RevenueProvider {
 
     async getOrder(params) {
       const { data } = await http.json<PaddleResponse<PaddleTransaction>>(
-        `/transactions/${params.id}`,
+        `/transactions/${encodeURIComponent(params.id)}`,
         { query: { include: 'adjustments_totals' }, signal: params.signal },
       );
       return toOrderFromTransaction(data.data);
@@ -453,7 +493,7 @@ export function paddle(options: PaddleProviderOptions): RevenueProvider {
     async getOrderInvoiceUrl(params) {
       // The minted URL expires after an hour, so it is fetched on demand and never stored.
       const { data } = await http.json<PaddleResponse<{ url?: string | null }>>(
-        `/transactions/${params.id}/invoice`,
+        `/transactions/${encodeURIComponent(params.id)}/invoice`,
         { query: { disposition: 'inline' }, signal: params.signal },
       );
       const url = data.data.url;

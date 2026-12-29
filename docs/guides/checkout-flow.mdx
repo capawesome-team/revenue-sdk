@@ -53,6 +53,8 @@ step.
     gated by a capability, so branch on the flag instead of hard-coding a provider:
 
     ```ts
+    cancelUrl: client.capabilities.checkoutCancelUrl ? 'https://example.com/pricing' : undefined,
+    discountCode: client.capabilities.checkoutDiscountCode ? user.discountCode : undefined,
     customAmount: client.capabilities.checkoutCustomAmount ? pickedAmountInMinorUnits : undefined,
     expiresAt: client.capabilities.checkoutExpiresAt ? new Date(Date.now() + 60 * 60 * 1000) : undefined,
     ```

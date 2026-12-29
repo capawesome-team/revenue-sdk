@@ -26,7 +26,9 @@ const PAGE_SIZE = 2;
 
 const DEFAULT_CAPABILITIES: RevenueCapabilities = {
   cancellationReason: true,
+  checkoutCancelUrl: true,
   checkoutCustomAmount: true,
+  checkoutDiscountCode: true,
   checkoutExpiresAt: true,
   checkoutStatus: true,
   checkoutSuccessUrl: true,

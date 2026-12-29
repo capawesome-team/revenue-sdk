@@ -276,6 +276,85 @@ describe('stripe', () => {
       expect(form.get('invoice_creation[enabled]')).toBe('true');
     });
 
+    it('sends the cancel URL and no discount without a code', async () => {
+      const { provider, stub } = setup(
+        routes({
+          '/v1/prices/price_1': RECURRING_PRICE,
+          '/v1/checkout/sessions': { id: 'cs_test_1', url: 'https://x', status: 'open' },
+        }),
+      );
+      await provider.createCheckout({
+        items: [{ product: 'price_1' }],
+        cancelUrl: 'https://app.example.com/pricing',
+      });
+      expect(provider.capabilities.checkoutCancelUrl).toBe(true);
+      const form = new URLSearchParams(stub.requests[1]!.body);
+      expect(form.get('cancel_url')).toBe('https://app.example.com/pricing');
+      expect(form.has('discounts[0][promotion_code]')).toBe(false);
+    });
+
+    describe('with a discount code', () => {
+      const FOR_EVERYONE = { id: 'promo_all', code: 'LAUNCH20', customer: null };
+      const FOR_CUSTOMER = { id: 'promo_cus_1', code: 'LAUNCH20', customer: 'cus_1' };
+
+      function setupWithCodes(promotionCodes: unknown[]) {
+        return setup(
+          routes({
+            '/v1/prices/price_1': RECURRING_PRICE,
+            '/v1/promotion_codes': { data: promotionCodes, has_more: false },
+            '/v1/checkout/sessions': { id: 'cs_test_1', url: 'https://x', status: 'open' },
+          }),
+        );
+      }
+
+      it('looks the active promotion code up and applies its ID', async () => {
+        const { provider, stub } = setupWithCodes([FOR_EVERYONE]);
+        await provider.createCheckout({
+          items: [{ product: 'price_1' }],
+          discountCode: 'LAUNCH20',
+        });
+        expect(provider.capabilities.checkoutDiscountCode).toBe(true);
+        expect(stub.requests[1]!.method).toBe('GET');
+        expect(stub.requests[1]!.url).toBe(
+          'https://api.stripe.com/v1/promotion_codes?code=LAUNCH20&active=true&limit=100',
+        );
+        const form = new URLSearchParams(stub.requests[2]!.body);
+        expect(form.get('discounts[0][promotion_code]')).toBe('promo_all');
+      });
+
+      it.each([
+        ['cus_1', 'promo_cus_1'],
+        ['cus_2', 'promo_all'],
+        [undefined, 'promo_all'],
+      ])('picks the promotion code for customer %s', async (customerId, expected) => {
+        const { provider, stub } = setupWithCodes([FOR_EVERYONE, FOR_CUSTOMER]);
+        await provider.createCheckout({
+          items: [{ product: 'price_1' }],
+          customerId,
+          discountCode: 'LAUNCH20',
+        });
+        const form = new URLSearchParams(stub.requests[2]!.body);
+        expect(form.get('discounts[0][promotion_code]')).toBe(expected);
+      });
+
+      it.each([
+        ['no active promotion code has it', []],
+        ['it is restricted to another customer', [FOR_CUSTOMER]],
+        ['it is restricted to another account', [{ ...FOR_EVERYONE, customer_account: 'acct_1' }]],
+      ])('creates no session when %s', async (_reason, promotionCodes) => {
+        const { provider, stub } = setupWithCodes(promotionCodes);
+        await expectRevenueError(
+          provider.createCheckout({
+            items: [{ product: 'price_1' }],
+            customerId: 'cus_2',
+            discountCode: 'LAUNCH20',
+          }),
+          'validation',
+        );
+        expect(stub.requests.some((request) => request.method === 'POST')).toBe(false);
+      });
+    });
+
     it('omits managed_payments unless the factory opts in', async () => {
       const { provider, stub } = setup(
         routes({

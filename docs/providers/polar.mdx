@@ -64,6 +64,9 @@ polar({
 - **No checkout expiry override.** Polar fixes it at 24 hours server-side, so
   `checkouts.create({ expiresAt })` throws `unsupported` (`checkoutExpiresAt: false`).
   `Checkout.expiresAt` is still populated when you read a checkout back.
+- **No discount codes.** A Polar checkout takes the ID of a discount, and Polar's discount list cannot be
+  filtered by code, so `checkouts.create({ discountCode })` throws `unsupported`
+  (`checkoutDiscountCode: false`).
 - **Pause is period-end only.** `subscriptions.pause({ behavior: 'immediately' })` throws
   `unsupported`, and a `resumesAt` must fall **after** the current period end.
 - **No `none` proration.** `next_period` defers the change itself and Polar's `reset` restarts the billing

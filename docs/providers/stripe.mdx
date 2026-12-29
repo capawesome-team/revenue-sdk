@@ -150,6 +150,10 @@ it too and invoices as merchant of record instead.
 
 - **`Price.checkoutRef` is the price ID**, not the product ID. Stripe checkout line items take
   `price_…`; `Product.id` is the `prod_…` and must never be passed to `checkouts.create`.
+- **`discountCode` is a promotion code**, not a coupon ID. Checkout Sessions take the promotion code's ID,
+  so the SDK looks the code up with one extra request, and a restricted key needs read access to
+  Promotion Codes for it. A code that is restricted to a customer only matches when you pass that
+  customer as `customerId`.
 - **The API version is pinned** to a constant so response shapes match the SDK's types regardless of
   your account default. Override it with `apiVersion` only if you know the shapes still line up.
 - **A `2xx` on `usage.report` is not a confirmation.** Meter events are validated synchronously but

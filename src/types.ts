@@ -307,8 +307,12 @@ export type WebhookEvent =
 export interface RevenueCapabilities {
   /** Whether `subscriptions.cancel` forwards `reason`/`comment` to the provider. */
   cancellationReason: boolean;
+  /** Whether `checkouts.create` supports `cancelUrl`. */
+  checkoutCancelUrl: boolean;
   /** Whether `checkouts.create` supports `customAmount` for a pay-what-you-want price. */
   checkoutCustomAmount: boolean;
+  /** Whether `checkouts.create` supports `discountCode`. */
+  checkoutDiscountCode: boolean;
   /** Whether `checkouts.create` supports `expiresAt`. The others expire checkouts on a fixed schedule. */
   checkoutExpiresAt: boolean;
   /** Whether `Checkout.status` is populated. */
@@ -371,6 +375,11 @@ export interface CreateCheckoutParams extends BaseParams {
   items: CheckoutItem[];
   /** Where the customer is sent after a completed checkout. */
   successUrl?: string;
+  /**
+   * Where the customer is sent when they leave the checkout without paying. Requires the
+   * `checkoutCancelUrl` capability.
+   */
+  cancelUrl?: string;
   customerId?: string;
   customerEmail?: string;
   /** Copied onto the resulting order/subscription where the provider supports it. */
@@ -381,6 +390,12 @@ export interface CreateCheckoutParams extends BaseParams {
    * `checkoutCustomAmount` capability; providers reject or ignore it on any other price model.
    */
   customAmount?: number;
+  /**
+   * The code of a discount to apply, as the customer would type it — not the provider's discount ID.
+   * Requires the `checkoutDiscountCode` capability. Stripe and Paddle look the code up first and
+   * throw `validation` when no active discount has it.
+   */
+  discountCode?: string;
   /**
    * When the checkout link stops working. Requires the `checkoutExpiresAt` capability — the other
    * providers apply a fixed lifetime instead. Stripe accepts 30 minutes to 24 hours from creation and
