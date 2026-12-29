@@ -336,6 +336,7 @@ describe('dodoPayments', () => {
         product_id: 'pdt_2',
         quantity: 2,
         proration_billing_mode: 'prorated_immediately',
+        cancel_scheduled_change_plan: true,
       });
       expect(stub.requests[1]!.method).toBe('GET');
       expect(subscription.id).toBe('sub_abc');
@@ -360,6 +361,7 @@ describe('dodoPayments', () => {
         quantity: 1,
         proration_billing_mode: 'full_immediately',
         effective_at: 'next_billing_date',
+        cancel_scheduled_change_plan: true,
       });
       expect(subscription.productId).toBe(SUBSCRIPTION.product_id);
     });

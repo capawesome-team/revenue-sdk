@@ -37,7 +37,7 @@ Pause support (`pause` / `pauseBehaviors`): Polar `true` / `['period_end']` (`re
 `prorate`, `invoice_now` and `none` switch at once and differ in the bill only. `next_period` defers the change ITSELF to the end of the current period, and the new price is billed from there. It is a value of its own because no provider's version of it matches `none` ("switch now, bill nothing extra").
 
 - Polar: `proration_behavior: 'next_period'`, for a plan and for `units`. Pending on `raw.pending_update`, undone with `PATCH { pending_update: null }`. OpenAPI version 2026-10, not verified live.
-- Dodo: `POST /change-plan` with `effective_at: 'next_billing_date'`. `proration_billing_mode` stays required there → `full_immediately`, the mode Dodo's own customer portal uses for a scheduled change. Pending on `raw.scheduled_change`; a second change while one is pending is a 409 (→ `conflict`). Not verified live.
+- Dodo: `POST /change-plan` with `effective_at: 'next_billing_date'` and `cancel_scheduled_change_plan: true` (always sent on `change-plan` so a later change replaces a pending one, matching Polar). `proration_billing_mode` stays required there → `full_immediately`, the mode Dodo's own customer portal uses for a scheduled change. Pending on `raw.scheduled_change`. Not verified live.
 - Stripe: would need Subscription Schedules. Paddle: an `items` update applies at once, and `*_next_billing_period` only defers the BILL. LS: no equivalent on the subscription PATCH. All three → `unsupported`.
 
 The returned `Subscription` keeps the OLD plan and quantity while a change is pending. There is no normalized field for the pending change; it stays on `raw`.

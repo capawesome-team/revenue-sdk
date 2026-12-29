@@ -266,7 +266,8 @@ export function dodoPayments(options: DodoPaymentsProviderOptions): RevenueProvi
 
     async changeSubscriptionPlan(params) {
       // `POST /change-plan` returns 200 with an empty body — the subscription is re-fetched
-      // to return the updated state.
+      // to return the updated state. `cancel_scheduled_change_plan` replaces any waiting change
+      // instead of failing with 409, matching Polar.
       await http.json<undefined>(`/subscriptions/${encodeURIComponent(params.id)}/change-plan`, {
         method: 'POST',
         body: {
@@ -275,6 +276,7 @@ export function dodoPayments(options: DodoPaymentsProviderOptions): RevenueProvi
           proration_billing_mode: toProrationBillingMode(params.prorationBehavior),
           effective_at:
             params.prorationBehavior === 'next_period' ? 'next_billing_date' : undefined,
+          cancel_scheduled_change_plan: true,
         },
         signal: params.signal,
       });
