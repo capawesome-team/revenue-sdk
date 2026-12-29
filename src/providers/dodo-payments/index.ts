@@ -33,7 +33,9 @@ const MAX_PAGE_SIZE = 100;
 
 const CAPABILITIES: RevenueCapabilities = {
   cancellationReason: true,
+  checkoutCancelUrl: true,
   checkoutCustomAmount: false,
+  checkoutDiscountCode: true,
   // Dodo expires a checkout session 24 hours after creation (15 minutes with `confirm=true`) and
   // accepts no override.
   checkoutExpiresAt: false,
@@ -157,6 +159,8 @@ export function dodoPayments(options: DodoPaymentsProviderOptions): RevenueProvi
                 ? { email: params.customerEmail }
                 : undefined,
           return_url: params.successUrl,
+          cancel_url: params.cancelUrl,
+          discount_codes: params.discountCode !== undefined ? [params.discountCode] : undefined,
           metadata: params.metadata,
         },
         signal: params.signal,

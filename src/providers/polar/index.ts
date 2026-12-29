@@ -34,7 +34,11 @@ const LISTED_ORDER_STATUSES = ['pending', 'paid', 'refunded', 'partially_refunde
 
 const CAPABILITIES: RevenueCapabilities = {
   cancellationReason: true,
+  checkoutCancelUrl: true,
   checkoutCustomAmount: true,
+  // A checkout takes the ID of a discount only, and `GET /v1/discounts/` filters by name, not by
+  // code, so a code cannot be resolved to its ID without reading every discount.
+  checkoutDiscountCode: false,
   // Polar expires every checkout 24 hours after creation and accepts no override.
   checkoutExpiresAt: false,
   checkoutStatus: true,
@@ -189,6 +193,8 @@ export function polar(options: PolarProviderOptions): RevenueProvider {
           amount: params.customAmount,
           allow_trial: params.trial === 'none' ? false : undefined,
           success_url: params.successUrl,
+          // Shows a back button that leads to this URL; not a redirect after payment.
+          return_url: params.cancelUrl,
           customer_id: params.customerId,
           customer_email: params.customerEmail,
           metadata: params.metadata,

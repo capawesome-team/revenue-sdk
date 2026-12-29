@@ -60,6 +60,21 @@ describe('createInMemoryProvider', () => {
     expect(checkout.raw).toMatchObject({ customAmount: 2500 });
   });
 
+  it('keeps the cancel URL and the discount code of a checkout on raw', async () => {
+    const provider = createInMemoryProvider();
+    const checkout = await provider.createCheckout({
+      items: [{ product: 'product-1' }],
+      cancelUrl: 'https://app.example.com/pricing',
+      discountCode: 'LAUNCH20',
+    });
+    expect(provider.capabilities.checkoutCancelUrl).toBe(true);
+    expect(provider.capabilities.checkoutDiscountCode).toBe(true);
+    expect(checkout.raw).toMatchObject({
+      cancelUrl: 'https://app.example.com/pricing',
+      discountCode: 'LAUNCH20',
+    });
+  });
+
   it('creates and updates customers in state', async () => {
     const provider = createInMemoryProvider();
     const created = await provider.createCustomer({

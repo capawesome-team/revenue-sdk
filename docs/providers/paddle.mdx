@@ -49,6 +49,8 @@ paddle({ apiKey: process.env.PADDLE_SANDBOX_API_KEY!, server: 'sandbox' });
 
 - **No API-hosted checkout.** `hostedCheckout` is `false` and `checkouts.create({ successUrl })` throws
   `unsupported` — the returned URL only works through your own Paddle.js page (see below).
+- **No cancel URL.** Your own Paddle.js page decides what happens when the customer closes the checkout,
+  so `checkouts.create({ cancelUrl })` throws `unsupported` (`checkoutCancelUrl: false`).
 - **No license keys.** `licenseKeys` is `false` and all four `client.licenseKeys` methods throw
   `unsupported`: Paddle Billing dropped the Classic license feature with no equivalent. See
   [License keys](/docs/concepts/license-keys).
@@ -165,6 +167,8 @@ same entity a unified `Checkout` maps to, read later in its life. Paddle specifi
   `Checkout` is a Paddle transaction — `checkouts.get({ id })` reads `GET /transactions/{id}`.
 - **`customerEmail` resolves to a customer.** Paddle transactions take a `customer_id`, so the SDK looks
   the email up and creates the customer if it doesn't exist — one or two extra requests.
+- **`discountCode` resolves to a discount.** Transactions take a `discount_id`, so the SDK looks the code
+  up with one extra request. The API key needs the `discount.read` permission for it.
 - **A taken customer email is a `409`.** `customers.create` with an existing address surfaces as
   `RevenueError { code: 'conflict' }` with the existing customer's ID in the message. Paddle's own
   checkout flow silently reuses that customer; the direct API call does not.

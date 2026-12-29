@@ -68,6 +68,8 @@ key (and the matching `storeId`) via environment variables.
   [Usage-based billing](/docs/concepts/usage-based-billing).
 - **One item per checkout, and no `customerId`.** More than one item throws `unsupported`; so does
   attaching an existing customer — pass `customerEmail` instead. Quantities above `1` are supported.
+- **No cancel URL.** A Lemon Squeezy checkout has no back link, so `checkouts.create({ cancelUrl })`
+  throws `unsupported` (`checkoutCancelUrl: false`).
 - **`Checkout.status` is always `null`** (`checkoutStatus: false`), and the customer portal takes no
   `returnUrl` (`portalReturnUrl: false`).
 

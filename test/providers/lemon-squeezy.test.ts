@@ -346,6 +346,17 @@ describe('lemonSqueezy', () => {
       expect('checkout_options' in kept).toBe(false);
     });
 
+    it('sends the discount code inside checkout_data', async () => {
+      const { provider, stub } = setup(() => ({
+        json: { data: { type: 'checkouts', id: 'c1', attributes: { url: 'https://x' } } },
+      }));
+      await provider.createCheckout({ items: [{ product: '1615641' }], discountCode: 'LAUNCH20' });
+      expect(provider.capabilities.checkoutCancelUrl).toBe(false);
+      expect(provider.capabilities.checkoutDiscountCode).toBe(true);
+      const attributes = JSON.parse(stub.requests[0]!.body!).data.attributes;
+      expect(attributes.checkout_data).toEqual({ discount_code: 'LAUNCH20' });
+    });
+
     it('rejects multi-item checkouts and existing-customer attachment', async () => {
       const { provider } = setup(() => ({ json: {} }));
       await expectRevenueError(

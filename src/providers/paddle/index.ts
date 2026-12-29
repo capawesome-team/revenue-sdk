@@ -16,6 +16,7 @@ import {
   toProduct,
   toSubscription,
   type PaddleCustomer,
+  type PaddleDiscount,
   type PaddleListResponse,
   type PaddleProduct,
   type PaddleResponse,
@@ -32,10 +33,13 @@ const MAX_TRANSACTION_PAGE_LIMIT = 30;
 
 const CAPABILITIES: RevenueCapabilities = {
   cancellationReason: false,
+  // The merchant's own Paddle.js page decides what closing the checkout does.
+  checkoutCancelUrl: false,
   // A transaction item is either a catalog `price_id` (which carries no amount field) or a
   // fully specified ad-hoc `price` object — mutually exclusive, and neither re-prices a catalog
   // price.
   checkoutCustomAmount: false,
+  checkoutDiscountCode: true,
   // Transactions carry no checkout expiry field.
   checkoutExpiresAt: false,
   checkoutStatus: true,
@@ -188,6 +192,23 @@ export function paddle(options: PaddleProviderOptions): RevenueProvider {
     return created.data.id;
   }
 
+  /** A transaction takes the ID of a discount, not its code. Archived discounts are not listed. */
+  async function findDiscountId(code: string, signal: AbortSignal | undefined): Promise<string> {
+    const { data } = await http.json<PaddleListResponse<PaddleDiscount>>('/discounts', {
+      query: { code },
+      signal,
+    });
+    // `code` is a comma-separated list upstream, so the match is confirmed. Codes ignore case.
+    const match = data.data.find((entry) => entry.code?.toLowerCase() === code.toLowerCase());
+    if (match === undefined) {
+      throw new RevenueError('Paddle has no active discount for the given discountCode', {
+        code: 'validation',
+        provider: 'paddle',
+      });
+    }
+    return match.id;
+  }
+
   async function postSubscription(
     path: string,
     body: Record<string, unknown> | undefined,
@@ -231,6 +252,11 @@ export function paddle(options: PaddleProviderOptions): RevenueProvider {
       if (params.successUrl !== undefined) {
         throw unsupported('paddle', 'a checkout success URL; configure it in Paddle.js instead');
       }
+      // Resolved before the customer, so an unknown code never leaves a new customer behind.
+      const discountId =
+        params.discountCode === undefined
+          ? undefined
+          : await findDiscountId(params.discountCode, params.signal);
       let customerId = params.customerId;
       if (customerId === undefined && params.customerEmail !== undefined) {
         customerId = await findOrCreateCustomerByEmail(params.customerEmail, params.signal);
@@ -243,6 +269,7 @@ export function paddle(options: PaddleProviderOptions): RevenueProvider {
             quantity: item.quantity ?? 1,
           })),
           customer_id: customerId,
+          discount_id: discountId,
           custom_data: params.metadata,
         },
         signal: params.signal,
