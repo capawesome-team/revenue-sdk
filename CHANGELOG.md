@@ -1,5 +1,22 @@
 # Changelog
 
+## [0.7.0](https://github.com/capawesome-team/revenue-sdk/compare/v0.6.0...v0.7.0) (2026-12-31)
+
+
+### ⚠ BREAKING CHANGES
+
+* `RevenueCapabilities` has the new required keys `checkoutCancelUrl` and `checkoutDiscountCode`. A custom provider does not compile until it adds them.
+
+### Features
+
+* let a plan or quantity change wait for the next period ([#34](https://github.com/capawesome-team/revenue-sdk/issues/34)) ([571a188](https://github.com/capawesome-team/revenue-sdk/commit/571a188dbb2f7f7899f0d6a3623288791574df62))
+* support cancelUrl and discountCode on checkouts ([#32](https://github.com/capawesome-team/revenue-sdk/issues/32)) ([0fec7cf](https://github.com/capawesome-team/revenue-sdk/commit/0fec7cf1a2f7ecf416e75d3820942252eb539c8d))
+
+
+### Bug Fixes
+
+* URL-encode IDs in provider request paths ([#30](https://github.com/capawesome-team/revenue-sdk/issues/30)) ([9836e99](https://github.com/capawesome-team/revenue-sdk/commit/9836e992ecf1e493e4e688b7cc269b5d5bbad217))
+
 ## [0.6.0](https://github.com/capawesome-team/revenue-sdk/compare/v0.5.1...v0.6.0) (2026-12-03)
 
 
