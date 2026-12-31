@@ -336,9 +336,34 @@ describe('dodoPayments', () => {
         product_id: 'pdt_2',
         quantity: 2,
         proration_billing_mode: 'prorated_immediately',
+        cancel_scheduled_change_plan: true,
       });
       expect(stub.requests[1]!.method).toBe('GET');
       expect(subscription.id).toBe('sub_abc');
+    });
+
+    it('schedules a plan change for the next billing date', async () => {
+      const { provider, stub } = setup((request) =>
+        request.url.endsWith('/change-plan') ? { status: 200, body: '' } : { json: SUBSCRIPTION },
+      );
+      expect(provider.capabilities.prorationBehaviors).toEqual([
+        'invoice_now',
+        'next_period',
+        'none',
+      ]);
+      const subscription = await provider.changeSubscriptionPlan({
+        id: 'sub_abc',
+        product: 'pdt_2',
+        prorationBehavior: 'next_period',
+      });
+      expect(JSON.parse(stub.requests[0]!.body!)).toEqual({
+        product_id: 'pdt_2',
+        quantity: 1,
+        proration_billing_mode: 'full_immediately',
+        effective_at: 'next_billing_date',
+        cancel_scheduled_change_plan: true,
+      });
+      expect(subscription.productId).toBe(SUBSCRIPTION.product_id);
     });
 
     it('rejects the prorate behavior and endTrial', async () => {

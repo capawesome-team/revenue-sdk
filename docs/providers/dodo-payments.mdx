@@ -55,8 +55,8 @@ dodoPayments({ apiKey: process.env.DODO_PAYMENTS_TEST_API_KEY!, server: 'test' }
   `unsupported` (`subscriptionQuantity: false`). To change the quantity, call
   `subscriptions.changePlan` with the current `product` and the new `quantity`. The SDK sends both in
   one plan change.
-- **No `prorate` proration.** There is no defer-to-next-invoice mode, only `prorated_immediately` and
-  `do_not_bill`. Omitting `prorationBehavior` behaves as `invoice_now`.
+- **No `prorate` proration.** Dodo cannot switch now and put the difference on the next invoice.
+  `next_period` defers the plan change itself. Omitting `prorationBehavior` behaves as `invoice_now`.
 - **No checkout expiry override.** It is fixed at 24 hours — 15 minutes when the session is created
   with `confirm=true` — so `checkouts.create({ expiresAt })` throws `unsupported`.
 - **No pay-what-you-want.** Dodo's field is per cart item and one-time products only, while

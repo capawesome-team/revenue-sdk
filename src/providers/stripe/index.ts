@@ -60,6 +60,7 @@ const CAPABILITIES: RevenueCapabilities = {
   // Schedules.
   pauseBehaviors: ['immediately'],
   portalReturnUrl: true,
+  // Deferring the change itself (`next_period`) would require Subscription Schedules.
   prorationBehaviors: ['invoice_now', 'none', 'prorate'],
   revoke: true,
   subscriptionQuantity: false,
@@ -103,6 +104,8 @@ function mapError(status: number, body: unknown, response: Response): ProviderEr
 
 function toProrationBehavior(behavior: ProrationBehavior | undefined): string | undefined {
   switch (behavior) {
+    case undefined:
+      return undefined;
     case 'invoice_now':
       return 'always_invoice';
     case 'prorate':
@@ -110,7 +113,7 @@ function toProrationBehavior(behavior: ProrationBehavior | undefined): string | 
     case 'none':
       return 'none';
     default:
-      return undefined;
+      throw unsupported('stripe', `the ${behavior} proration behavior`);
   }
 }
 

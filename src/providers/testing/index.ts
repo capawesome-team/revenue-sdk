@@ -42,7 +42,7 @@ const DEFAULT_CAPABILITIES: RevenueCapabilities = {
   pause: true,
   pauseBehaviors: ['immediately', 'period_end'],
   portalReturnUrl: true,
-  prorationBehaviors: ['invoice_now', 'none', 'prorate'],
+  prorationBehaviors: ['invoice_now', 'next_period', 'none', 'prorate'],
   revoke: true,
   subscriptionQuantity: true,
   uncancel: true,
@@ -399,6 +399,10 @@ export function createInMemoryProvider(
 
     async changeSubscriptionPlan(params) {
       const subscription = getSubscriptionById(params.id);
+      // Time never passes here, so a change that waits for the next period stays pending.
+      if (params.prorationBehavior === 'next_period') {
+        return subscription;
+      }
       subscription.productId = params.product;
       if (params.quantity !== undefined) {
         subscription.quantity = params.quantity;
@@ -408,6 +412,9 @@ export function createInMemoryProvider(
 
     async changeSubscriptionQuantity(params) {
       const subscription = getSubscriptionById(params.id);
+      if (params.prorationBehavior === 'next_period') {
+        return subscription;
+      }
       subscription.quantity = params.quantity;
       return subscription;
     },

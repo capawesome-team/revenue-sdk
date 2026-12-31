@@ -225,7 +225,8 @@ await upsertSubscription(subscription);
 ```
 
 Pick the proration behavior from `capabilities.prorationBehaviors`, as the snippet above does, rather
-than hard-coding one of `'prorate'`, `'invoice_now'` or `'none'` — not every provider offers all three.
+than hard-coding one — not every provider offers all of them. For a downgrade, `'next_period'` keeps the
+current plan until the period ends, on the providers that have it.
 The matrix is in [the capability matrix](/docs/reference/capability-matrix).
 
 To change only the quantity, call `subscriptions.changeQuantity` where

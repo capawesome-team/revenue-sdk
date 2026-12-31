@@ -60,6 +60,7 @@ const CAPABILITIES: RevenueCapabilities = {
   pause: true,
   pauseBehaviors: ['immediately', 'period_end'],
   portalReturnUrl: false,
+  // An update of `items` always applies at once; the `*_next_billing_period` modes only defer the bill.
   prorationBehaviors: ['invoice_now', 'none', 'prorate'],
   revoke: true,
   subscriptionQuantity: false,
@@ -111,8 +112,11 @@ function toProrationBillingMode(behavior: ProrationBehavior | undefined): string
       return 'do_not_bill';
     // Paddle requires the field on every items change; `prorate` (defer the prorated
     // difference to the next invoice) is the unified default.
-    default:
+    case undefined:
+    case 'prorate':
       return 'prorated_next_billing_period';
+    default:
+      throw unsupported('paddle', `the ${behavior} proration behavior`);
   }
 }
 

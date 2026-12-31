@@ -592,6 +592,22 @@ describe('stripe', () => {
       expect(form.get('cancel_at')).toBe('');
     });
 
+    it('rejects the next_period proration behavior instead of applying the change now', async () => {
+      const { provider, stub } = setup(() => ({
+        json: { items: { data: [{ id: 'si_1' }] } },
+      }));
+      expect(provider.capabilities.prorationBehaviors).not.toContain('next_period');
+      await expectRevenueError(
+        provider.changeSubscriptionPlan({
+          id: 'sub_1',
+          product: 'price_2',
+          prorationBehavior: 'next_period',
+        }),
+        'unsupported',
+      );
+      expect(stub.requests.every((request) => request.method === 'GET')).toBe(true);
+    });
+
     it('changes plans by replacing the existing item', async () => {
       let patched = false;
       const { provider, stub } = setup((request) => {

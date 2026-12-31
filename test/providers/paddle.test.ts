@@ -486,6 +486,20 @@ describe('paddle', () => {
       });
     });
 
+    it('rejects the next_period proration behavior instead of applying the change now', async () => {
+      const { provider, stub } = setup(() => ({ json: { data: {} } }));
+      expect(provider.capabilities.prorationBehaviors).not.toContain('next_period');
+      await expectRevenueError(
+        provider.changeSubscriptionPlan({
+          id: 'sub_1',
+          product: 'pri_2',
+          prorationBehavior: 'next_period',
+        }),
+        'unsupported',
+      );
+      expect(stub.requests.every((request) => request.method === 'GET')).toBe(true);
+    });
+
     it('defaults the proration mode to prorated_next_billing_period', async () => {
       const { provider, stub } = setup(() => ({ json: { data: SUBSCRIPTION } }));
       await provider.changeSubscriptionPlan({ id: 'sub_1', product: 'pri_2' });
